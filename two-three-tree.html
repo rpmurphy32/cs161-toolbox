@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>2–3 Tree Insertion Stepper: CS161</title>
+<title>2–3 Tree Insertion Stepper</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;background:#0E1116}
@@ -15,6 +15,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root"></div>
 
 <script>
@@ -143,7 +144,7 @@ function buildSteps(startValues, v) {
 
   const { leaf, found } = descend(tree.root, v);
   if (found) {
-    push(`${v} is already in the tree`, "No duplicates in this class, so insertion stops.", { target: leaf.id }, null, "descend");
+    push(`${v} is already in the tree`, "The key is already present, so insertion stops.", { target: leaf.id }, null, "descend");
     return steps;
   }
 
@@ -424,7 +425,7 @@ function computeCanvas(steps){
 /* ---------- state + render ---------- */
 const state = {
   size: 7,
-  values: [10, 20, 30, 40, 50, 60, 70],
+  values: [16, 51, 23, 72, 38, 44, 61],
   target: "35",
   steps: [],
   i: 0,

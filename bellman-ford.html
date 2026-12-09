@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bellman-Ford · CS161</title>
+<title>Bellman-Ford</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;background:#0B1120}
@@ -28,6 +28,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root"></div>
 <script>
 "use strict";
@@ -53,18 +54,25 @@ const GRAPHS = [
     edges: [[0,1,4],[1,3,5],[3,5,1],[0,2,8],[2,3,-3],[2,4,2],[4,5,4]],
   },
   {
-    name: "Negative edge, no negative cycle",
-    note: "The edge C to B has weight -1. The shortest path to B goes A, C, B (cost 1), not the direct A to B (cost 4). Bellman-Ford handles negative edges; Dijkstra's guarantee no longer applies (though on this particular graph it happens to still get the right answer).",
+    name: "A rebate before the finish",
+    note: "A direct edge to D costs 3. The alternative through B and C costs 1 because B to C has a rebate.",
     n: 4, vb: "0 0 640 280",
-    pos: [[80,140],[340,60],[340,220],[560,140]],
-    edges: [[0,1,4],[0,2,2],[2,1,-1],[1,3,3],[2,3,6]],
+    pos: [[75,145],[220,65],[400,80],[540,185]],
+    edges: [[0,3,3],[0,1,7],[1,2,-9],[2,3,3]],
   },
   {
-    name: "Wider graph",
-    note: "Six nodes with one negative edge (C to B). Try Best vs Worst edge order and watch the pass count change.",
-    n: 6, vb: "0 0 660 300",
-    pos: [[70,150],[250,70],[250,235],[430,110],[430,250],[590,160]],
-    edges: [[0,1,6],[0,2,4],[2,1,-2],[1,3,5],[2,4,3],[4,3,1],[3,5,2],[4,5,6]],
+    name: "A cycle outside the reachable region",
+    note: "A reaches B and C. The separate D–E cycle has negative weight, but no path from A can enter it. Its labels stay infinite.",
+    n: 5, vb: "0 0 640 280",
+    pos: [[55,145],[205,65],[265,215],[425,85],[550,210]],
+    edges: [[0,1,4],[0,2,9],[1,2,2],[3,4,-5,40],[4,3,1,40]],
+  },
+  {
+    name: "Reachable negative cycle",
+    note: "From A you can enter B–C–B at a cost of −2 per lap and then reach D. Watch those labels keep improving. Finite intermediate labels for these vertices are not shortest distances.",
+    n: 4, vb: "0 0 640 280",
+    pos: [[60,125],[240,90],[370,200],[550,175]],
+    edges: [[0,1,4],[1,2,-3,38],[2,1,1,38],[2,3,2]],
   },
 ];
 
@@ -95,6 +103,7 @@ function buildOrder(g, mode) {
      dist - even with negative edges - and one more pass verifies. Worst is
      that order reversed. */
   const { dist, pred } = bfDistances(g);
+  if (g.edges.some(([u,v,w]) => dist[u] !== Infinity && dist[u]+w < dist[v])) return base;
   const treeEdge = Array(g.n).fill(null); // v -> index of the edge pred[v] -> v
   g.edges.forEach(([u, v, w], ei) => {
     if (pred[v] === u && dist[u] + w === dist[v] && treeEdge[v] === null) treeEdge[v] = ei;
@@ -144,12 +153,13 @@ function simulate(g, order) {
       snap({ phase: "relax", cur: ei, pass, relaxed: can, updated: can ? v : null, msg });
     }
     snap({ phase: "passEnd", cur: null, pass, changed, updated: null,
-      msg: changed ? `Pass ${pass} changed at least one dist. Another pass is needed.` : `Pass ${pass} changed nothing. dist has converged, so we can stop early.` });
+      msg: changed ? `Pass ${pass} changed at least one distance.` : `Pass ${pass} changed nothing. dist has converged, so we can stop early.` });
     if (!changed) converged = true;
   }
+  const negativeCycle = !converged;
   snap({ phase: "done", cur: null, pass, updated: null,
-    msg: `Done in ${pass} pass${pass === 1 ? "" : "es"}. These dist values are the final shortest-path distances from ${L(0)}. If a graph had a negative cycle, pass ${n} would still change something - that's how Bellman-Ford detects them.` });
-  return { steps, passes: pass };
+    msg: negativeCycle ? "An improvement on pass V detects a reachable negative cycle. The displayed labels are provisional." : `Done in ${pass} pass${pass === 1 ? "" : "es"}. These dist values are the final shortest-path distances from ${L(0)}. If a negative cycle were reachable, pass ${n} would still change something - that's how Bellman-Ford detects them.` });
+  return { steps, passes: pass, negativeCycle };
 }
 
 /* ------------------------------------------------------------- pseudocode */
@@ -161,7 +171,7 @@ const CODE = [
   "        does src's dist + the edge weight beat dst's current dist?",
   "        if yes, write that smaller dist and make src the pred of dst",
   "    a pass that improves nothing means we can stop early",
-  "the dist values that remain are the true shortest-path distances",
+  "an improvement on pass n signals a reachable negative cycle; otherwise the labels are final",
 ];
 const HILITE = {
   init: [0, 1],
@@ -296,10 +306,10 @@ function render() {
     h("div", { class: "row", style: { alignItems: "center" } }, [
       h("span", { class: "lbl" }, "Edge relax order"),
       modeBtn("listed", "As listed"),
-      modeBtn("best", "Best (tree order)"),
-      modeBtn("worst", "Worst (reverse)"),
+      modeBtn("best", "Tree order"),
+      modeBtn("worst", "Reverse tree order"),
       modeBtn("shuffle", "Shuffle"),
-      h("span", { class: "mono", style: { marginLeft: "auto", fontSize: "13px", color: C.amber } }, `converges in ${state.sim.passes} pass${state.sim.passes === 1 ? "" : "es"}`),
+      h("span", { class: "mono", style: { marginLeft: "auto", fontSize: "13px", color: C.amber } }, `${state.sim.negativeCycle ? "cycle detected after" : "converges in"} ${state.sim.passes} pass${state.sim.passes === 1 ? "" : "es"}`),
     ]),
     h("div", { style: { display: "flex", flexWrap: "wrap", gap: "5px", marginTop: "10px" } },
       state.order.map((ei, k) => {
@@ -310,10 +320,10 @@ function render() {
           color: isCur ? C.amber : C.code } }, `${L(u)}→${L(v)}(${w})`);
       })),
     h("div", { style: { fontSize: "12px", color: C.mute, marginTop: "8px" } },
-      state.mode === "best"
+      state.sim.negativeCycle && (state.mode==="best" || state.mode==="worst") ? "This graph has a reachable negative cycle. Tree-based orders fall back to the listed edges." : state.mode === "best"
         ? "Best relaxes the shortest-path tree's edges parent-before-child, then the rest. Every dist is final after one pass - even with negative edges - and one more pass verifies nothing changes."
         : state.mode === "worst"
-        ? "Worst reverses the best (tree) order, so each pass can extend the settled part of the tree by only about one edge - close to the n·m worst case."
+        ? "Reverse tree order can delay propagation along a shortest path. The pass count also depends on the other edges."
         : "Each pass relaxes all m edges once, in this order. The order decides how many passes it takes for every dist to settle."),
   ]);
 

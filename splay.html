@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Splay Tree Stepper: CS161</title>
+<title>Splay Tree Stepper</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;background:#0E1116}
@@ -13,6 +13,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root"></div>
 <script>
 "use strict";
@@ -144,7 +145,7 @@ function buildSteps(initialValues, op, value) {
   if (op === "insert") {
     const before = tree.root ? findOrLast(tree, value) : null;
     if (before && before.found) {
-      push(one(), null, `${value} is already in the tree`, `No duplicates in this class, so insertion stops. Splaying it anyway.`, { x: before.node.id }, "insert");
+      push(one(), null, `${value} is already in the tree`, `The key is already present, so insertion stops. Splaying it anyway.`, { x: before.node.id }, "insert");
       splay(before.node);
     } else {
       const n = bstInsert(tree, value);
@@ -420,7 +421,7 @@ function treeView(root, label, hl, compact) {
 }
 
 /* ---------- state + actions ---------- */
-const state = { size: 7, values: [50, 30, 70, 20, 40, 60, 80], op: "delete", target: 40, steps: [], i: 0, playing: false, speed: 4 };
+const state = { size: 7, values: [38, 17, 69, 24, 53, 81, 62], op: "delete", target: 53, steps: [], i: 0, playing: false, speed: 4 };
 let playTimer = null;
 
 function randomTree(n) {

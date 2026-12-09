@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tarjan's Algorithm · CS161</title>
+<title>Tarjan's Algorithm</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;background:#0B1120}
@@ -40,6 +40,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root"></div>
 
 <script>
@@ -112,163 +113,75 @@ function samePartition(a, b) {
 
 /* ─────────────────────────── the simulator (verbatim logic; em dashes removed from messages) ─────────────────────────── */
 const LINES = [
-  { id: "sig", text: "Visit a vertex v", indent: 0 },
-  { id: "num", text: "Give v the next discovery number and copy it into low[v]", indent: 1 },
-  { id: "push", text: "Place v on the stack of unassigned vertices", indent: 1 },
-  { id: "for", text: "For each edge from v to a neighbor w", indent: 1 },
-  { id: "guard", text: "Skip w if its component is already complete", indent: 2 },
-  { id: "unvis", text: "If w has no discovery number yet", indent: 2 },
-  { id: "rec", text: "Explore w before resuming here", indent: 3 },
-  { id: "cmp", text: "Compare the low values of w and v", indent: 2 },
-  { id: "set", text: "Keep the smaller value at v", indent: 3 },
-  { id: "root", text: "If low[v] still equals the discovery number of v", indent: 1 },
-  { id: "while", text: "Collect the component rooted at v", indent: 2 },
-  { id: "pop", text: "Remove the top vertex from the stack", indent: 3 },
-  { id: "assign", text: "Assign that vertex to this component", indent: 3 },
-  { id: "brk", text: "Finish this component when v comes off the stack", indent: 3 },
+  {id:"num", indent:0, text:"Discover v and put it on the active stack."},
+  {id:"for", indent:0, text:"Inspect each outgoing edge v → w."},
+  {id:"rec", indent:1, text:"New vertex? Search w and inherit its low value."},
+  {id:"active", indent:1, text:"Already on the stack? Use the discovery number of w."},
+  {id:"skip", indent:1, text:"Finished component? Leave low[v] unchanged."},
+  {id:"root", indent:0, text:"After all edges, compare low[v] with the discovery number of v."},
+  {id:"pop", indent:1, text:"If equal, pop through v to collect one component."}
 ];
 
-function simulate(n, adj, guardOn) {
-  const number = Array(n).fill(null);
-  const low = Array(n).fill(null);
-  const sccRoot = Array(n).fill(null);
-  const stack = [];
-  const sccs = [];
-  const callStack = [];
-  const steps = [];
+function simulate(n, adj, showSkipped) {
+  const number = Array(n).fill(null), low = Array(n).fill(null);
+  const sccRoot = Array(n).fill(null), active = new Set();
+  const stack = [], callStack = [], steps = [], sccs = [];
   let clock = 0;
-  let guardSaves = 0;
-
-  const nm = (v) => LABELS[v];
-
-  const snap = (o) => {
-    steps.push({
-      number: number.slice(),
-      low: low.slice(),
-      sccRoot: sccRoot.slice(),
-      stack: stack.slice(),
-      sccs: sccs.map((s) => s.slice()),
-      callStack: callStack.map((f) => ({ ...f })),
-      clock,
-      ...o,
-    });
-  };
-
-  snap({ line: null, kind: "start", msg: "Ready. DFS from each unvisited node, tie-break alphabetically." });
-
+  function record(kind, line, node, msg, extra = {}) {
+    steps.push({kind, line, node, msg, number:[...number], low:[...low],
+      sccRoot:[...sccRoot], stack:[...stack], sccs:sccs.map(group=>[...group]),
+      callStack:callStack.map(frame=>({...frame})), clock, ...extra});
+  }
   function visit(v) {
-    number[v] = clock; low[v] = clock; clock++;
+    const frame = {node:v, edgeIdx:-1};
+    callStack.push(frame);
+    number[v] = low[v] = clock++;
+    active.add(v);
     stack.push(v);
-    callStack.push({ node: v, edgeIdx: -1 });
-    snap({
-      line: "num", kind: "enter", node: v,
-      msg: `Visit ${nm(v)}. number = low = ${number[v]}. Push ${nm(v)} onto the stack.`,
-    });
-
-    for (let i = 0; i < adj[v].length; i++) {
-      const u = adj[v][i];
-      callStack[callStack.length - 1].edgeIdx = i;
-      snap({
-        line: "for", kind: "edge", node: v, edge: [v, u],
-        msg: `Edge ${nm(v)} → ${nm(u)}.`,
-      });
-
-      if (sccRoot[u] !== null) {
-        if (guardOn) {
-          snap({
-            line: "guard", kind: "skip", node: v, edge: [v, u],
-            msg: `${nm(u)} already sits in a finished SCC (root ${nm(sccRoot[u])}). That component is treated as deleted - ignored, nothing actually removed - so skip this edge.`,
-          });
-          continue;
-        } else if (low[u] < low[v]) {
-          guardSaves++;
-        }
-      }
-
-      if (number[u] === null) {
-        snap({
-          line: "rec", kind: "recurse", node: v, edge: [v, u],
-          msg: `${nm(u)} is unvisited (number is None). Recurse into ${nm(u)}.`,
-        });
-        visit(u);
-        callStack[callStack.length - 1].edgeIdx = i;
-      }
-
-      if (low[u] < low[v]) {
-        const old = low[v];
-        low[v] = low[u];
-        snap({
-          line: "set", kind: "update", node: v, edge: [v, u],
-          msg: `low[${nm(u)}] = ${low[u]} < low[${nm(v)}] = ${old}. ${nm(v)} can reach whatever ${nm(u)} can reach, so low[${nm(v)}] ← ${low[v]}.`,
-        });
-      } else {
-        snap({
-          line: "cmp", kind: "noupdate", node: v, edge: [v, u],
-          msg: `low[${nm(u)}] = ${low[u]} is not below low[${nm(v)}] = ${low[v]}. No update.`,
-        });
+    record("enter","num",v,`Discover ${LABELS[v]} with number ${number[v]}.`);
+    for (const [i,w] of adj[v].entries()) {
+      frame.edgeIdx = i;
+      const edge = [v,w];
+      record("edge","for",v,`Inspect ${LABELS[v]} → ${LABELS[w]}.`,{edge});
+      if (number[w] === null) {
+        visit(w);
+        low[v] = Math.min(low[v],low[w]);
+        record("update","rec",v,`Returned from ${LABELS[w]}. Its low value is ${low[w]}. The low value at ${LABELS[v]} is now ${low[v]}.`,{edge});
+      } else if (active.has(w)) {
+        low[v] = Math.min(low[v],number[w]);
+        record("update","active",v,`${LABELS[w]} is active. Compare its discovery number ${number[w]} with the current low value. The minimum is ${low[v]}.`,{edge});
+      } else if (showSkipped) {
+        record("skip","skip",v,`${LABELS[w]} already belongs to a completed component.`,{edge});
       }
     }
-
-    callStack[callStack.length - 1].edgeIdx = -1;
+    frame.edgeIdx = -1;
     const isRoot = low[v] === number[v];
-    snap({
-      line: "root", kind: "roottest", node: v, isRoot,
-      msg: isRoot
-        ? `All of ${nm(v)}'s out-edges are done. low[${nm(v)}] = ${low[v]} = number[${nm(v)}]. The earliest node anything below could reach is ${nm(v)} itself, so ${nm(v)} roots an SCC.`
-        : `All of ${nm(v)}'s out-edges are done. low[${nm(v)}] = ${low[v]} ≠ number[${nm(v)}] = ${number[v]}. ${nm(v)}'s subtree (possibly ${nm(v)} itself, via its own out-edge) reaches back past ${nm(v)}, so ${nm(v)} is not the root. Return.`,
-    });
-
+    record("roottest","root",v,`${LABELS[v]} has discovery number ${number[v]} and low value ${low[v]}. ${isRoot ? "Collect its component." : "Leave it on the active stack."}`,{isRoot});
     if (isRoot) {
-      const comp = [];
-      while (true) {
-        const u = stack.pop();
-        sccRoot[u] = v;
-        comp.push(u);
-        snap({
-          line: u === v ? "brk" : "assign", kind: "pop", node: v, popped: u,
-          pending: comp.slice(),
-          msg: u === v
-            ? `Pop ${nm(u)}, that is ${nm(v)} itself, so the component is complete.`
-            : `Pop ${nm(u)} off the stack. scc_root[${nm(u)}] = ${nm(v)}.`,
-        });
-        if (u === v) break;
-      }
-      comp.reverse();
-      sccs.push(comp);
-      snap({
-        line: "brk", kind: "sccdone", node: v, scc: comp,
-        msg: `SCC #${sccs.length} found: {${comp.map(nm).join(", ")}}, rooted at ${nm(v)}. It was a sink of what remains. Now treat it as deleted and keep going.`,
-      });
+      const group = [];
+      let w;
+      do {
+        w = stack.pop();
+        active.delete(w);
+        group.push(w);
+        sccRoot[w] = v;
+        record("pop","pop",v,`Pop ${LABELS[w]}.`,{popped:w,pending:[...group]});
+      } while (w !== v);
+      sccs.push(group);
+      record("sccdone","pop",v,`Component: ${group.map(w=>LABELS[w]).join(", ")}.`,{scc:group});
     }
-
     callStack.pop();
-    const parent = callStack.length ? callStack[callStack.length - 1].node : null;
-    snap({
-      line: null, kind: "return", node: parent,
-      msg: parent === null
-        ? `Return from ${nm(v)} to the top level.`
-        : `Return from ${nm(v)} to ${nm(parent)}.`,
-    });
   }
-
-  for (let s = 0; s < n; s++) {
-    if (number[s] !== null) continue;
-    snap({ line: null, kind: "outer", node: s, msg: `Outer loop: ${nm(s)} is still unvisited. Start a new DFS here.` });
-    visit(s);
-  }
-
-  snap({
-    line: null, kind: "done",
-    msg: `Done. ${sccs.length} strongly connected component${sccs.length === 1 ? "" : "s"}, discovered in reverse topological order of the condensation graph.`,
-  });
-
-  return { steps, sccs, guardSaves };
+  record("start",null,null,"Choose the first undiscovered vertex.");
+  for (let v=0; v<n; v++) if (number[v] === null) visit(v);
+  record("done",null,null,`Found ${sccs.length} component(s).`);
+  return {steps,sccs};
 }
 
 /* ─────────────────────────── graphs (verbatim) ─────────────────────────── */
 function buildAdj(n, edges) {
   const adj = Array.from({ length: n }, () => []);
-  for (const [a, b] of edges) if (a !== b && !adj[a].includes(b)) adj[a].push(b);
+  for (const [a, b] of edges) if (!adj[a].includes(b)) adj[a].push(b);
   adj.forEach((l) => l.sort((x, y) => x - y));
   return adj;
 }
@@ -280,41 +193,22 @@ const CURATED = {
     name: "Two cycles from one junction",
     n: 6,
     edges: E("AB AD BC CB DB DE EF FD"),
-    note: "Follow A’s two branches. The search finishes the B–C cycle first. When D later points to B, that component is already closed. Try disabling the guard and compare the result.",
+    note: "Follow A’s two branches. The search finishes the B–C cycle first. When D later points to B, that component is already closed. Step past the D–B edge and watch the low value at D.",
     pos: { A:[65,135], B:[280,65], C:[490,55], D:[270,200], E:[490,250], F:[610,145] },
   },
-  cycle: {
-    name: "One big cycle",
-    n: 5,
-    edges: E("AB BC CD DE EA CA"),
-    note: "Everything is one SCC. A is stepped on first, so A ends up the root and low collapses to 0 everywhere.",
+  fork: {
+    name:"Three exits", n:7, edges:E("AB AC AD BE EB CF FC DG GD"),
+    note:"Each branch ends in a distinct two-vertex cycle. Can any branch lead back to A?"
   },
-  dag: {
-    name: "Pure DAG",
-    n: 6,
-    edges: E("AB AC BD CD DE CE EF"),
-    note: "No cycles, so every node is its own SCC and low always equals number. Pops happen one node at a time, in reverse topological order.",
+  loop: {
+    name:"Return path", n:5, edges:E("AB BD DE EC CA CE"),
+    note:"Every vertex can reach A, and A can reach every vertex."
   },
-  guard: {
-    name: "Guard breaker",
-    n: 5,
-    edges: E("AB BC CB AD DE ED DB"),
-    note: "Turn off the scc_root guard on this one. D's edge into the finished SCC {B,C} drags low[D] down to 1, D never passes the root test, and {A,D,E} gets merged into one bogus component.",
-  },
-  forest: {
-    name: "Two starting points",
-    n: 6,
-    edges: E("AB BA CD DC DE EC FA"),
-    note: "A cannot reach C, D, E, or F, so the DFS from A finishes early and the outer loop must restart from a still-unvisited node. F's edge into the finished {A,B} component gets guard-skipped.",
-  },
-  nested: {
-    name: "Cross edges into finished sinks",
-    n: 8,
-    edges: E("AB BC CA BD DE ED DF FG GF FH HD AE"),
-    note: "Several components hang off one another. Good for watching a finished sink get ignored while its parent keeps scanning edges.",
-  },
+  isolated: {
+    name:"An isolated vertex", n:5, edges:E("AC CD DA BC"),
+    note:"Use the outer loop to find vertices beyond the first component."
+  }
 };
-
 function genRandom(seed, nNodes, nSccs, density) {
   const rnd = mulberry32(seed);
   const k = Math.max(1, Math.min(nSccs, nNodes));
@@ -445,7 +339,7 @@ const S = (tag, props, kids) => mk(SVGNS, tag, props, kids);
 const state = {
   graphKey: "junction", seed: 4271,
   randCfg: { nodes: 10, sccs: 4, density: 0.5 },
-  layoutSeed: 1, guardOn: true,
+  layoutSeed: 1, showSkipped: true,
   step: 0, playing: false, speed: 700,
   predict: false, prompt: null, score: { right: 0, total: 0 },
   showTable: true,
@@ -474,7 +368,7 @@ function rebuildGraph() {
   }
   adj = buildAdj(graph.n, graph.edges);
   computePositions();
-  sim = simulate(graph.n, adj, state.guardOn);
+  sim = simulate(graph.n, adj, state.showSkipped);
   truth = kosaraju(graph.n, adj);
   correctOutput = samePartition(sim.sccs, truth);
   state.step = 0; state.playing = false; state.prompt = null;
@@ -657,20 +551,11 @@ function render() {
         ? h("span", { class: "mono", style: { fontSize: "12px", color: C.mute } }, `${state.score.right}/${state.score.total} root tests called correctly`)
         : null,
       h("label", { class: "row", style: { gap: "8px", fontSize: "12px", color: C.mute, marginLeft: "auto", cursor: "pointer" } }, [
-        h("input", { type: "checkbox", checked: state.guardOn ? "checked" : null,
-          onchange: (e) => { state.guardOn = e.target.checked; rebuildGraph(); render(); } }),
-        h("span", { class: "mono" }, "Skip neighbors already assigned to a component"),
+        h("input", { type: "checkbox", checked: state.showSkipped ? "checked" : null,
+          onchange: (e) => { state.showSkipped = e.target.checked; rebuildGraph(); render(); } }),
+        h("span", { class: "mono" }, "Show steps for edges into finished components"),
       ]),
     ]),
-    (!state.guardOn) ? h("div", {
-      style: { fontSize: "12px", borderRadius: "6px", padding: "8px", color: "#F5C77A",
-        background: "rgba(240,167,60,0.12)", border: "1px solid #5A4620", display: "flex", gap: "8px" } }, [
-      h("span", { style: { flexShrink: 0 } }, "⚠"),
-      h("span", {}, "Guard removed. Edges into already-finished components now feed their low values back in." +
-        (sim.guardSaves > 0
-          ? " This graph has such an edge, so the guard's absence corrupts at least one low value - sometimes enough to make a root test fail that should have passed."
-          : " This graph happens to have no edge that exposes the bug. Try the Guard breaker graph.")),
-    ]) : null,
   ]);
 
   /* ---- narration ---- */
@@ -702,11 +587,9 @@ function render() {
     h("div", { class: "mono", style: { fontSize: "11.5px", lineHeight: 1.7 } },
       LINES.map((l) => {
         const hot = st.line === l.id;
-        const dead = !state.guardOn && l.id === "guard";
         return h("div", {
           style: { padding: "1px 6px", borderRadius: "4px", paddingLeft: (6 + l.indent * 14) + "px",
-            color: hot ? C.amber : dead ? "#4A5568" : C.mute,
-            textDecoration: dead ? "line-through" : "none",
+            color: hot ? C.amber : C.mute,
             background: hot ? "rgba(240,167,60,0.16)" : "transparent" },
         }, l.text);
       })),
@@ -752,7 +635,7 @@ function render() {
           : { color: "#F6B4B4", background: "rgba(255,107,107,0.10)", border: "1px solid #6E2B2B" }) } }, [
       h("span", { style: { flexShrink: 0, fontWeight: 700 } }, correctOutput ? "✓" : "✗"),
       h("span", {}, correctOutput
-        ? "Matches the true SCC partition. Discovery order is reverse topological order of the condensation graph."
+        ? "Matches the true SCC partition. Component completion order is reverse topological order of the condensation graph."
         : `Wrong. The true partition is ${truth.map((c) => "{" + c.map((v) => LABELS[v]).join(",") + "}").join(" ")}.`),
     ]) : null,
   ]);
@@ -785,7 +668,7 @@ function render() {
   const footnote = h("div", { class: "panel", style: { padding: "12px", fontSize: "12px", color: C.mute, display: "flex", flexDirection: "column", gap: "6px" } }, [
     h("p", { style: { margin: 0 } }, [
       h("span", { style: { color: C.code } }, "Why the root test works: "),
-      "the first node stepped into a sink component has the smallest number in that component, every other node there can reach it, and DFS cannot leave the component before finishing it. So that node's low collapses back to its own number, and the component is exactly the tail of the stack.",
+      "Vertices waiting for a component stay on the stack across recursive returns. When a vertex finishes with its discovery number equal to its low value, popping through that vertex collects its entire component.",
     ]),
     h("p", { style: { margin: 0 } }, [
       h("span", { style: { color: C.code } }, "Reading the low value: "),

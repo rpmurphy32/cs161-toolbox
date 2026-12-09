@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AVL Insertion Stepper: CS161</title>
+<title>AVL Insertion Stepper</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;background:#0E1116}
@@ -13,6 +13,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root"></div>
 
 <script>
@@ -141,7 +142,7 @@ function buildSteps(startValues, insertValue) {
 
   const n = plainInsert(tree, insertValue);
   if (!n) {
-    push(`${insertValue} is already in the tree`, "No duplicates in this class, so insertion stops here.", {}, null, "insert");
+    push(`${insertValue} is already in the tree`, "The key is already present, so insertion stops here.", {}, null, "insert");
     return steps;
   }
 
@@ -184,7 +185,7 @@ function buildSteps(startValues, insertValue) {
         `${cur.value} is UNBALANCED: ${h(cur.left)} vs ${h(cur.right)}`,
         `${insertValue} went ${dir} of ${cur.value}. Straight path → OUTSIDE case → ONE rotation, at ${cur.value} itself.`,
         { z: n.id, a: cur.id, b: B.id },
-        "OUTSIDE (one rotation - the sheet's Case 1)",
+        "OUTSIDE (one rotation)",
         "imbalOut"
       );
       rotate(tree, B);
@@ -192,7 +193,7 @@ function buildSteps(startValues, insertValue) {
         `Rotated at ${cur.value}: ${B.value} moved up`,
         `Subtree is balanced again, and back to the height it had BEFORE the insertion. So no ancestor above can be unbalanced. Stop here.`,
         { z: n.id, a: B.id },
-        "OUTSIDE (one rotation - the sheet's Case 1)",
+        "OUTSIDE (one rotation)",
         "rotate1"
       );
     } else {
@@ -202,7 +203,7 @@ function buildSteps(startValues, insertValue) {
         `${cur.value} is UNBALANCED: ${h(cur.left)} vs ${h(cur.right)}`,
         `${insertValue} went ${dir} of ${cur.value}. Bent path → INSIDE case → TWO rotations. Rotate at the CHILD (${B.value}) first, then at ${cur.value}.`,
         { z: n.id, a: cur.id, b: B.id, x: X.id },
-        "INSIDE (two rotations - the sheet's Case 2)",
+        "INSIDE (two rotations)",
         "imbalIn"
       );
       rotate(tree, X);
@@ -210,7 +211,7 @@ function buildSteps(startValues, insertValue) {
         `1 of 2: rotated at child ${B.value}`,
         `${X.value} moved up past ${B.value}. The bent path is now straight, which is what makes the second rotation work.`,
         { z: n.id, a: cur.id, b: B.id, x: X.id },
-        "INSIDE (two rotations - the sheet's Case 2)",
+        "INSIDE (two rotations)",
         "rotate2a"
       );
       rotate(tree, X);
@@ -218,7 +219,7 @@ function buildSteps(startValues, insertValue) {
         `2 of 2: rotated at ${cur.value}`,
         `${X.value} is now on top with ${cur.value} and ${B.value} as its children. Subtree is back to its pre-insertion height. Stop.`,
         { z: n.id, a: X.id },
-        "INSIDE (two rotations - the sheet's Case 2)",
+        "INSIDE (two rotations)",
         "rotate2b"
       );
     }
@@ -248,8 +249,8 @@ const PC = [
   "  descend and hang v as an ordinary BST leaf (a new leaf has height 1)",
   "  walk from the leaf back up toward the root, refreshing each ancestor's height",
   "  at the first node whose children's heights differ by more than 1:",
-  "    v landed OUTSIDE (straight path)? one rotation at that node    [Case 1]",
-  "    v landed INSIDE (bent path)? rotate the child, then the node   [Case 2]",
+  "    v landed OUTSIDE (straight path)? one rotation at that node",
+  "    v landed INSIDE (bent path)? rotate the child, then the node",
   "  the subtree is back to its pre-insert height, so stop the walk",
   "  done: at most two rotations, ever",
 ];
@@ -414,8 +415,8 @@ function Legend(c, t) {
 /* ---------- main ---------- */
 const state = {
   size: 7,
-  values: [50, 30, 70, 20, 40, 60, 80],
-  target: 35,
+  values: [42, 19, 64, 11, 28, 53, 7],
+  target: 5,
   steps: [],
   i: 0,
   playing: false,
@@ -607,10 +608,10 @@ function render() {
   /* footer explainer */
   const explain = el("div", { style: { marginTop: 14, fontSize: 12, color: C.dim, lineHeight: 1.7 } }, [
     el("strong", { style: { color: C.ink } }, "Outside"),
-    " (right-of-right or left-of-left of the unbalanced node) → one rotation, at that node. This is the reference sheet's Case 1.",
+    " (right-of-right or left-of-left of the unbalanced node) → one rotation, at that node.",
     el("br"),
     el("strong", { style: { color: C.ink } }, "Inside"),
-    " (left-of-right or right-of-left) → two rotations: child first, then the unbalanced node. This is the reference sheet's Case 2.",
+    " (left-of-right or right-of-left) → two rotations: child first, then the unbalanced node.",
     el("br"),
     el("strong", { style: { color: C.ink } }, "Always ≤ 2 rotations."),
     " Fixing the first unbalanced ancestor restores the subtree to its pre-insertion height, so nothing above it can break.",

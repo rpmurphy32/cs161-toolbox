@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dijkstra's · CS161</title>
+<title>Dijkstra's</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;background:#0B1120}
@@ -30,6 +30,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root"></div>
 <script>
 "use strict";
@@ -56,12 +57,12 @@ const GRAPHS = {
   g1: {
     name: "Graph 1", n: 6,
     pos: { A:[60,180], B:[175,70], C:[175,290], D:[315,180], E:[430,80], F:[455,285] },
-    edges: [["A","B",4],["A","C",2],["C","B",1],["B","D",5],["C","D",8],["C","E",10],["D","E",2],["D","F",6],["E","F",3]],
+    edges: [["A","B",7],["A","C",1],["B","E",2],["C","D",2],["D","B",1],["D","F",8],["E","F",3]],
   },
   g2: {
     name: "Graph 2", n: 5,
     pos: { A:[70,180], B:[220,75], C:[220,285], D:[370,180], E:[475,180] },
-    edges: [["A","B",1],["A","C",4],["B","C",2],["B","D",5],["C","D",1],["D","E",3],["B","E",9]],
+    edges: [["A","C",6],["C","B",0],["B","D",3],["A","D",12],["E","B",2]],
   },
 };
 
@@ -97,6 +98,7 @@ function buildAdj(n, edges){
 
 /* ------------------------------------------------------------- simulators */
 function genDijkstra(n, adj){
+  if (adj.some(edges => edges.some(edge => edge.w < 0))) throw new RangeError("Dijkstra requires nonnegative edge weights.");
   const dist = Array(n).fill(Infinity), pred = Array(n).fill(null), visited = Array(n).fill(false);
   dist[0] = 0;
   const steps = [];
@@ -353,24 +355,18 @@ function render(){
     ]),
   ]);
 
-  // The course's not_visited holds every unvisited node, including the ∞ ones.
-  // The panel shows them all; the simulator's pop logic is unchanged.
-  const infNodes = state.mode === "bfs" ? [] :
-    Array.from({ length: graph.n }, (_, v) => v).filter((v) => !st.done[v] && st.dist[v] === Infinity);
-  const chips = st.frontier.length === 0 && infNodes.length === 0
+  const chips = st.frontier.length === 0
     ? [h("span", { style: { color: C.mute, fontSize: "13px" } }, "empty")]
     : st.frontier.map((v, i) => h("span", { class: "mono", style: { padding: "4px 8px", borderRadius: "6px", fontSize: "13px",
         border: "1px solid " + (i === 0 ? C.blue : C.line), background: i === 0 ? "rgba(91,141,239,0.16)" : C.tile,
-        color: i === 0 ? C.blue : C.code, fontWeight: i === 0 ? 700 : 500 } }, nm(v) + ": " + fmt(st.dist[v])))
-      .concat(infNodes.map((v) => h("span", { class: "mono", style: { padding: "4px 8px", borderRadius: "6px", fontSize: "13px",
-        border: "1px dashed " + C.line, background: "transparent", color: C.mute, opacity: "0.55" } }, nm(v) + ": ∞")));
+        color: i === 0 ? C.blue : C.code, fontWeight: i === 0 ? 700 : 500 } }, nm(v) + ": " + fmt(st.dist[v])));
   const frontier = h("div", { class: "panel", style: { padding: "12px" } }, [
-    h("div", { class: "lbl", style: { marginBottom: "6px" } }, state.mode === "bfs" ? "Queue (front on the left)" : "Priority queue - every unvisited node (smallest dist first)"),
+    h("div", { class: "lbl", style: { marginBottom: "6px" } }, state.mode === "bfs" ? "Queue (front on the left)" : "Candidates with a finite distance, closest first"),
     h("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px", minHeight: "34px" } }, chips),
     h("div", { style: { fontSize: "12px", color: C.mute, marginTop: "8px" } },
       state.mode === "bfs"
         ? "BFS = Dijkstra with every weight 1. A queue replaces the heap; a node is enqueued the moment its dist leaves infinity, and never changes again."
-        : "Each round pops the smallest-dist unvisited node, whose shortest path is then final, and relaxes its out-edges. Needs non-negative weights. The dimmed ∞ chips sit in the structure too - exactly like the reference sheet's not_visited, which starts as the set of all nodes."),
+        : "Each round pops the smallest-dist unvisited node, whose shortest path is then final, and relaxes its out-edges. Needs non-negative weights. The trace uses a linear scan to choose a vertex, taking O(V² + E) algorithmic work. Unreachable vertices keep distance ∞."),
   ]);
 
   /* ---- assemble ---- */

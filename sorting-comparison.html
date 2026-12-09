@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sorting Comparison: Selection · Insertion · Merge · CS161</title>
+<title>Sorting Comparison: Selection · Insertion · Merge</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;background:#0B1120}
@@ -30,6 +30,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root" class="page"></div>
 <script>
 "use strict";
@@ -43,8 +44,8 @@ const N = 16;
 const rand = () => Math.floor(Math.random() * 90) + 10;
 const newArray = () => Array.from({ length: N }, rand);
 
-const COMPLEXITY = { selection: "Θ(n²)", insertion: "Θ(n²)", merge: "Θ(n log n)" };
-const WRITE_LABEL = { selection: "Swaps", insertion: "Swaps", merge: "Element placements" };
+const COMPLEXITY = { selection: "Θ(n²)", insertion: "Θ(n + inversions)", merge: "Θ(n log n)" };
+const WRITE_LABEL = { selection: "Swaps", insertion: "Array writes", merge: "Element placements" };
 
 function genSelection(a) {
   const s = [], arr = a.slice(), sorted = new Set();
@@ -68,16 +69,18 @@ function genSelection(a) {
 function genInsertion(a) {
   const s = [], arr = a.slice(), sorted = new Set([0]);
   for (let i = 1; i < arr.length; i++) {
-    let j = i;
-    s.push({ arr: arr.slice(), cmp: [], key: [i], sorted: new Set(sorted), pc: 0, msg: `Take ${arr[i]}: swap it left while smaller than its neighbor`, c: 0, w: 0 });
-    while (j > 0 && arr[j] < arr[j - 1]) {
-      s.push({ arr: arr.slice(), cmp: [j - 1, j], key: [], sorted: new Set(sorted), pc: 1, msg: `${arr[j]} < ${arr[j - 1]}, swap`, c: 1, w: 1 });
-      const t = arr[j]; arr[j] = arr[j - 1]; arr[j - 1] = t;
+    const key = arr[i];
+    let j = i - 1;
+    s.push({ arr: arr.slice(), cmp: [], key: [i], sorted: new Set(sorted), pc: 0, msg: `Key = ${key}, inserting into sorted prefix`, c: 0, w: 0 });
+    while (j >= 0 && arr[j] > key) {
+      s.push({ arr: arr.slice(), cmp: [j, j + 1], key: [], sorted: new Set(sorted), pc: 1, msg: `${arr[j]} > ${key}, shift right`, c: 1, w: 1 });
+      arr[j + 1] = arr[j];
       j--;
     }
-    if (j > 0) s.push({ arr: arr.slice(), cmp: [j - 1, j], key: [], sorted: new Set(sorted), pc: 2, msg: `${arr[j]} ≥ ${arr[j - 1]}, stop swapping`, c: 1, w: 0 });
+    if (j >= 0) s.push({ arr: arr.slice(), cmp: [j, j + 1], key: [], sorted: new Set(sorted), pc: 1, msg: `${arr[j]} ≤ ${key}, stop shifting`, c: 1, w: 0 });
+    arr[j + 1] = key;
     sorted.add(i);
-    s.push({ arr: arr.slice(), cmp: [], key: [j], sorted: new Set(sorted), pc: 2, msg: `${arr[j]} settled at index ${j}`, c: 0, w: 0 });
+    s.push({ arr: arr.slice(), cmp: [], key: [j + 1], sorted: new Set(sorted), pc: 2, msg: `Placed ${key} at index ${j + 1}`, c: 0, w: 1 });
   }
   s.push({ arr: arr.slice(), cmp: [], key: [], sorted: new Set(arr.map((_, i) => i)), pc: 3, msg: "Sorted", c: 0, w: 0 });
   return s;
@@ -120,8 +123,8 @@ const PSEUDO = {
   ],
   insertion: [
     "take the next unsorted one",
-    "walk it left, swap by swap",
-    "stop where it fits",
+    "shift every larger predecessor right",
+    "place the saved value in the gap",
     "all entries placed: sorted",
   ],
   merge: [

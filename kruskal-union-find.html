@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kruskal + Union-Find · CS161</title>
+<title>Kruskal + Union-Find</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;background:#0B1120}
@@ -27,6 +27,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root"></div>
 <script>
 "use strict";
@@ -99,8 +100,8 @@ function simulate(g){
       snap({ cur:e, si, phase:"reject", compressed,
         msg:`find(${nm(e.u)}) = find(${nm(e.v)}) = ${nm(fu.root)}. Same component already, so skip this edge (it would make a cycle).${cnote}` });
     } else {
-      let big=fv.root, small=fu.root;
-      if (size[big] < size[small]){ big=fu.root; small=fv.root; }
+      let big=fu.root, small=fv.root;
+      if (size[big] < size[small]){ big=fv.root; small=fu.root; }
       parent[small]=big; size[big]+=size[small];
       status[e.id]="mst"; mstW+=e.w; mstN++;
       snap({ cur:e, si, phase:"accept", compressed, unionSmall:small, unionBig:big,
@@ -112,7 +113,7 @@ function simulate(g){
       }
     }
   }
-  snap({ cur:null, si:sorted.length-1, phase:"done", msg:`Done. MST weight ${mstW}, ${mstN} edges.` });
+  snap({ cur:null, si:sorted.length-1, phase:"done", msg:`Minimum spanning forest: ${n-mstN} component(s), ${mstN} edges, weight ${mstW}.` });
   return { steps, sorted, mstW };
 }
 

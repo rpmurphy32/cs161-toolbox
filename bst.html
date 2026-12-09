@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BST Insert / Delete Stepper: CS161</title>
+<title>BST Insert / Delete Stepper</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;background:#0E1116}
@@ -13,6 +13,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root"></div>
 
 <script>
@@ -101,7 +102,7 @@ function buildSteps(startValues, op, v) {
     while (c) {
       pathIds.push(c.id);
       if (v === c.value) {
-        push(`${v} is already in the tree`, "No duplicates in this class: search_or_insert returns the existing node.", { path: pathIds, target: c.id }, null, "walk");
+        push(`${v} is already in the tree`, "This tree stores each key once. The search found the existing entry.", { path: pathIds, target: c.id }, null, "walk");
         return steps;
       }
       const next = v < c.value ? c.left : c.right;
@@ -362,7 +363,7 @@ function TreeView(root, hl, canvas) {
 }
 
 /* --------------------------------------------------------------- state + actions */
-const state = { size: 9, values: [50, 30, 70, 20, 40, 60, 85, 55, 65], op: "delete", traceOp: "delete", target: 70, steps: [], i: 0, canvas: { W: 160, H: 66 }, playing: false, speed: 4 };
+const state = { size: 9, values: [46, 18, 74, 61, 83, 68, 55, 51, 23], op: "delete", traceOp: "delete", target: 46, steps: [], i: 0, canvas: { W: 160, H: 66 }, playing: false, speed: 4 };
 let playTimer = null;
 
 function buildTrace() {

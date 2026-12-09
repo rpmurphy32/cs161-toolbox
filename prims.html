@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prim's Algorithm · CS161</title>
+<title>Prim's Algorithm</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;background:#0B1120}
@@ -34,6 +34,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root" class="page"></div>
 
 <script>
@@ -92,184 +93,76 @@ function buildTrace(g, start){
   const steps = [];
   let reached = new Set([start]), heap = [], mst = [], dead = [], seq = 0;
 
-  const pushOut = (v) => adj[v].forEach((e) => heap.push({ ...e, seq: seq++ }));
-  const cmp = (a, b) => a.w - b.w || a.seq - b.seq;
-  const snap = (x) => ({ reached:[...reached], heap:[...heap].sort(cmp), mst:[...mst], dead:[...dead], ...x });
-
-  pushOut(start);
-  steps.push(snap({ phase:"init", current:null,
-    note:`Cut = {${start}} vs everything else. Every edge leaving ${start} is a crossing edge, so all of them go into the heap.` }));
-
-  let guard = 0;
-  while (reached.size !== n && heap.length > 0 && guard++ < 900){
-    heap.sort(cmp);
+  function queueEdges(source) {
+    for (const edge of adj[source]) {
+      if (!reached.has(edge.dst)) heap.push({...edge,seq:seq++});
+    }
+  }
+  const priority = (a,b)=>a.w-b.w || a.seq-b.seq;
+  function record(phase,current,note) {
+    steps.push({phase,current,note,reached:[...reached],heap:[...heap].sort(priority),mst:[...mst],dead:[...dead]});
+  }
+  queueEdges(start);
+  record("init",null,`Start the tree at ${start}.`);
+  while (heap.length && reached.size < n) {
+    heap.sort(priority);
     const edge = heap.shift();
-    steps.push(snap({ phase:"pop", current:edge,
-      note:`Pull the lightest edge from the heap: ${edge.src}→${edge.dst} (${edge.w}).` }));
-
-    if (reached.has(edge.dst)){
+    record("pop",edge,`Try ${edge.src}–${edge.dst}, weight ${edge.w}.`);
+    if (reached.has(edge.dst)) {
       dead.push(edge);
-      steps.push(snap({ phase:"skip", current:edge,
-        note:`${edge.dst} is already inside the cut, so ${edge.src}→${edge.dst} stopped being a crossing edge. Lazy deletion: discard and loop again.` }));
+      record("skip",edge,"Both endpoints now belong to the tree. Discard this edge.");
       continue;
     }
-    mst.push(edge); reached.add(edge.dst); pushOut(edge.dst);
-    steps.push(snap({ phase:"accept", current:edge,
-      note:`${edge.src}→${edge.dst} is a lightest crossing edge of this cut - with distinct weights the cut lemma puts it in the MST; with ties it's guaranteed to be in some MST. ${edge.dst} moves inside; its edges get pushed.` }));
+    mst.push(edge);
+    reached.add(edge.dst);
+    queueEdges(edge.dst);
+    record("accept",edge,`Add ${edge.dst} and queue its edges to vertices still outside.`);
   }
-  steps.push(snap({ phase:"done", current:null,
-    note:`reached holds all ${n} nodes, so the loop exits. ${mst.length} edges = n − 1. Total weight ${mst.reduce((s,e)=>s+e.w,0)}.` }));
+  const weight = mst.reduce((total,edge)=>total+edge.w,0);
+  record("done",null,reached.size===n ? `Spanning tree complete. Weight ${weight}.` :
+    `The frontier is empty. The tree spans only the ${reached.size} vertices reachable from ${start}, with weight ${weight}.`);
   return steps;
 }
 
-const mstOf = (g, s) => buildTrace(g, s).filter((x) => x.phase === "accept").map((x) => x.current);
-const skipsOf = (g, s) => buildTrace(g, s).filter((x) => x.phase === "skip").length;
-
 /* ------------------------------------------------------------- challenges */
 const CHALLENGES = {
-  distantSource: {
-    label: "The winner comes from an old node",
-    blurb: "At some step the accepted edge leaves a node that entered the cut two or more steps earlier, not the node you just added.",
-    watch: "Before each pop, list every crossing edge from every node inside the cut. Not just the newest one.",
-    density: 1.6, weights: "positive",
-  },
-  cheapRejected: {
-    label: "A very cheap edge never makes it",
-    blurb: "One of the two lightest edges in the whole graph gets discarded, because both its endpoints end up inside the cut first.",
-    watch: "Cheapness alone earns nothing. An edge only counts if it crosses the cut at the moment it is popped.",
-    density: 1.9, weights: "positive",
-  },
-  heavyRequired: {
-    label: "The heaviest edge is mandatory",
-    blurb: "The single most expensive edge in the graph is in the MST. It is the only way to reach some node.",
-    watch: "Minimum spanning tree, not cheap spanning tree. Connectivity comes first.",
-    density: 1.25, weights: "positive",
-  },
-  staleHeavy: {
-    label: "The heap fills with stale entries",
-    blurb: "Most pops hit the discard on line 6 and go nowhere. Shows why the bound is O(m log m) = O(m log n), not O(n log n).",
-    watch: "Count the pops against the accepts. Every undirected edge gets pushed twice, once from each end.",
-    density: 2.1, weights: "positive",
-  },
-  negatives: {
-    label: "Negative weights",
-    blurb: "Mixed signs, with negative edges in the tree. Prim does not care about sign, only about comparisons.",
-    watch: "−4 is lighter than −1, which is lighter than 3. Sort by value, not magnitude.",
-    density: 1.6, weights: "negative",
-  },
-  ties: {
-    label: "Tied weights, two valid answers",
-    blurb: "Duplicate weights, and two start nodes produce different MSTs of equal total weight. The case Bridge 0.1 asks you to prove.",
-    watch: "Compare your total against the answer key, not your edge list. Both are correct.",
-    density: 1.6, weights: "ties",
-  },
+  sparse: {label:"Sparse network",blurb:"A random tree with one extra link.",watch:"Find the only cycle and predict which edge will be discarded."},
+  dense: {label:"Many routes",blurb:"Every pair of vertices has a link.",watch:"Track a candidate that stops crossing the cut."},
+  signed: {label:"Signed costs",blurb:"A connected network with a negative first link.",watch:"Watch how priority changes when a negative edge becomes available."},
+  ties: {label:"Equal-cost links",blurb:"Every edge costs two.",watch:"Change the starting vertex and compare the total cost."}
 };
-
-function makeGraph(rng, n, spec){
-  const names = NAMES.slice(0, n);
-  const nodes = {};
-  const cx = 258, cy = 198, rx = 172, ry = 142;
-  names.forEach((nm, i) => {
-    const t = -Math.PI / 2 + (2 * Math.PI * i) / n;
-    nodes[nm] = [Math.round(cx + rx * Math.cos(t)), Math.round(cy + ry * Math.sin(t))];
-  });
-
-  const seen = new Set(), pairs = [];
-  const key = (u, v) => (u < v ? u + v : v + u);
-  const order = [...names].sort(() => rng() - 0.5);
-  for (let i = 1; i < n; i++){
-    const u = order[i], v = order[Math.floor(rng() * i)];
-    seen.add(key(u, v)); pairs.push([u, v]);
+function generate(kind,n,seed) {
+  const random=mulberry32(seed), names=NAMES.slice(0,n), nodes={}, edges=[];
+  const keys=new Set();
+  function add(i,j) {
+    const key=[Math.min(i,j),Math.max(i,j)].join("-");
+    if(keys.has(key)) return;
+    keys.add(key);
+    const weight=kind==="ties"?2:kind==="signed" && !edges.length?-3:1+Math.floor(random()*16);
+    edges.push([names[i],names[j],weight]);
   }
-  const target = Math.min(Math.round(n * spec.density), (n * (n - 1)) / 2);
-  let tries = 0;
-  while (pairs.length < target && tries++ < 400){
-    const u = names[Math.floor(rng() * n)], v = names[Math.floor(rng() * n)];
-    if (u === v || seen.has(key(u, v))) continue;
-    seen.add(key(u, v)); pairs.push([u, v]);
+  for(let i=0;i<n;i++){
+    const theta=2*Math.PI*i/n;
+    nodes[names[i]]=[260+170*Math.cos(theta),200+140*Math.sin(theta)];
+    if(i) add(i,Math.floor(random()*i));
   }
-
-  const m = pairs.length;
-  let ws;
-  if (spec.weights === "ties"){
-    ws = Array.from({ length: m }, () => 1 + Math.floor(rng() * Math.max(3, Math.ceil(m / 2))));
-  } else {
-    const lo = spec.weights === "negative" ? -7 : 1;
-    const pool = [];
-    for (let v = lo; pool.length < m + 8; v++) pool.push(v);
-    for (let i = pool.length - 1; i > 0; i--){
-      const j = Math.floor(rng() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    ws = pool.slice(0, m);
-  }
-  return { nodes, edges: pairs.map(([u, v], i) => [u, v, ws[i]]) };
-}
-
-function passes(kind, g){
-  const names = Object.keys(g.nodes);
-  const sorted = [...g.edges].map((e, id) => ({ w: e[2], id })).sort((a, b) => a.w - b.w);
-
-  for (const s of names){
-    const acc = mstOf(g, s);
-    const ids = new Set(acc.map((e) => e.id));
-    const idx = { [s]: 0 };
-    acc.forEach((e, k) => (idx[e.dst] = k + 1));
-
-    if (kind === "distantSource"){
-      const hit = acc.some((e, k) => k >= 2 && k - idx[e.src] >= 2);
-      if (hit) return s;
-    }
-    if (kind === "cheapRejected"){
-      if (!ids.has(sorted[0].id) || !ids.has(sorted[1].id)) return s;
-    }
-    if (kind === "heavyRequired"){
-      if (ids.has(sorted[sorted.length - 1].id)) return s;
-    }
-    if (kind === "staleHeavy"){
-      if (skipsOf(g, s) >= Math.max(4, names.length)) return s;
-    }
-    if (kind === "negatives"){
-      const negs = g.edges.filter((e) => e[2] < 0).length;
-      const negInTree = acc.some((e) => e.w < 0), posInTree = acc.some((e) => e.w > 0);
-      if (negs >= 2 && negInTree && posInTree) return s;
-    }
-    if (kind === "ties"){
-      const dup = new Set(g.edges.map((e) => e[2])).size < g.edges.length;
-      if (!dup) continue;
-      for (const t of names){
-        if (t === s) continue;
-        const other = new Set(mstOf(g, t).map((e) => e.id));
-        if (other.size === ids.size && [...ids].some((x) => !other.has(x))) return s;
-      }
-    }
-  }
-  return null;
-}
-
-function generate(kind, n, seed){
-  const spec = CHALLENGES[kind];
-  let last = null;
-  for (let a = 0; a < 900; a++){
-    const rng = mulberry32(seed * 7919 + a);
-    const g = makeGraph(rng, n, spec);
-    last = g;
-    const s = passes(kind, g);
-    if (s) return { ...g, start: s, exact: true };
-  }
-  return { ...last, start: Object.keys(last.nodes)[0], exact: false };
+  const extra=[];
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) if(!keys.has(i+"-"+j)) extra.push([i,j]);
+  if(kind==="sparse" && extra.length) add(...extra[Math.floor(random()*extra.length)]);
+  else for(const pair of extra) if(kind==="dense" || random()<0.55) add(...pair);
+  return {nodes,edges,start:names[0],exact:true};
 }
 
 /* ------------------------------------------------------------- pseudocode */
 const CODE = [
   "grow one tree outward from any start node",
   "reached = { start }     MST = { }",
-  "the heap holds every edge leaving a reached node",
+  "queue edges from the start to outside vertices",
   "repeat until all n nodes are reached:",
   "    pull the lightest edge from the heap",
   "    if it leads into a node we already reached, discard it",
   "    otherwise keep it: add the edge to MST, mark its endpoint reached,",
-  "    and push that endpoint's outgoing edges into the heap",
+  "    and queue that endpoint's edges to vertices still outside",
 ];
 const HILITE = { init:[0,1,2], pop:[4], skip:[5], accept:[6,7], done:[3] };
 
@@ -358,7 +251,7 @@ function render(){
   const header = h("div", { class: "header" }, [
     h("div", {}, [
       h("h1", {}, "Prim's Algorithm"),
-      h("p", { class: "sub" }, "The heap-based variant from CS161, including the lazy deletion on line 6."),
+      h("p", { class: "sub" }, "Grow a tree across the cut. The animation sorts its frontier for display. A binary heap implements these priority operations in O(E log V) time on a connected simple graph."),
     ]),
     select,
   ]);

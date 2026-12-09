@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Interval Scheduling · CS161</title>
+<title>Interval Scheduling</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;background:#0B1120}
@@ -24,6 +24,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root"></div>
 <script>
 "use strict";
@@ -85,14 +86,20 @@ function randomSet(seed){
 }
 
 /* DP take/skip -> optimal count + trace pieces */
-function dpSolve(rows){
-  const g=[...rows].sort((a,b)=>a.s-b.s||a.f-b.f);
-  const n=g.length;
-  const next=Array(n).fill(n);
-  for(let i=0;i<n;i++){ for(let j=i+1;j<n;j++){ if(g[j].s>=g[i].f){ next[i]=j; break; } } }
-  const best=Array(n+1).fill(0), choice=Array(n).fill("skip");
-  for(let i=n-1;i>=0;i--){ const skip=best[i+1], take=1+best[next[i]]; best[i]=Math.max(skip,take); choice[i]= take>skip?"take":"skip"; }
-  return {g,n,next,best,choice,opt:best[0]};
+function dpSolve(rows) {
+  const g = [...rows].sort((a,b)=>a.f-b.f || a.s-b.s);
+  const best = [0], previous = [0];
+  for (let i=1; i<=g.length; i++) {
+    let left=0, right=i-1;
+    while (left < right) {
+      const middle=Math.ceil((left+right)/2);
+      if (g[middle-1].f <= g[i-1].s) left=middle;
+      else right=middle-1;
+    }
+    previous[i]=left;
+    best[i]=Math.max(best[i-1],1+best[left]);
+  }
+  return {g,best,previous,opt:best[g.length]};
 }
 const optimalCount=(rows)=> dpSolve(rows).opt;
 
@@ -124,29 +131,26 @@ function buildGreedy(rows, ruleKey){
   return steps;
 }
 
-function buildDp(rows){
-  const {g,n,next,best,choice}=dpSolve(rows);
-  const steps=[]; const filled=Array(n+1).fill(null); filled[n]=0;
-  const snap=(o)=>steps.push({mode:"dp", gOrder:g.map(r=>r.id), filled:filled.slice(), next, sel:new Set(o.sel||[]), ...o});
-  snap({iFill:null, msg:`Sort by start time (left to right below). Fill best(i) from the last meeting backward. best(i) = max( skip = best(i+1),  take = 1 + best(next(i)) ), where next(i) is the first later meeting that does not conflict with i.`});
-  for(let i=n-1;i>=0;i--){
-    const skip=best[i+1], nx=next[i], take=1+best[nx];
+function buildDp(rows) {
+  const {g,best,previous,opt}=dpSolve(rows);
+  const filled=Array(g.length+1).fill(null), selected=[], steps=[];
+  filled[0]=0;
+  function record(msg,fields) {
+    steps.push({mode:"dp",gOrder:g.map(r=>r.id),filled:[...filled],sel:[...selected],msg,...fields});
+  }
+  record("Column zero is the empty prefix. Process meetings by increasing finish time.",{iFill:null});
+  for(let i=1;i<=g.length;i++){
     filled[i]=best[i];
-    const nxName = nx===n ? "end" : g[nx].label;
-    snap({iFill:i, skipVal:skip, takeVal:take, nx, chosen:choice[i],
-      msg:`best(${i}) for ${g[i].label}: skip = best(${i+1}) = ${skip}; take = 1 + best(${nx===n?"end":nxName}) = ${take}. Take max: best(${i}) = ${best[i]} (${choice[i]}).`});
+    record(`For ${g[i-1].label}, skipping gives ${best[i-1]}. Taking it gives 1 + best[${previous[i]}] = ${1+best[previous[i]]}.`,{iFill:i,nx:previous[i]});
   }
-  // reconstruct
-  const sel=new Set();
-  snap({iFill:0, reconstruct:true, sel:[...sel], msg:`Reconstruct the schedule by following the choices from best(0). Total = ${best[0]} meeting${best[0]===1?"":"s"}.`});
-  let i=0;
-  while(i<n){
-    if(choice[i]==="take"){ sel.add(g[i].id); const nx=next[i];
-      snap({iFill:i, reconstruct:true, cur:g[i].id, sel:[...sel], msg:`Take ${g[i].label}, then jump to ${nx===n?"the end":g[nx].label}.`});
-      i=nx;
-    } else { snap({iFill:i, reconstruct:true, cur:g[i].id, sel:[...sel], msg:`Skip ${g[i].label} (best(${i+1}) was at least as good).`}); i=i+1; }
+  let i=g.length;
+  while(i>0) {
+    const row=g[i-1], take=best[i]>best[i-1];
+    if(take) selected.push(row.id);
+    record(`${take?"Keep":"Skip"} ${row.label} and return to prefix ${take?previous[i]:i-1}.`,{reconstruct:true,iFill:i,cur:row.id});
+    i=take?previous[i]:i-1;
   }
-  snap({reconstruct:true, done:true, sel:[...sel], count:best[0], opt:best[0], msg:`Done. An optimal schedule keeps ${best[0]} meeting${best[0]===1?"":"s"}, shown in green.`});
+  record(`Optimal schedule: ${opt} meeting(s).`,{done:true,reconstruct:true,opt,count:opt});
   return steps;
 }
 
@@ -166,12 +170,12 @@ const greedyCode = (ruleKey)=>[
   "done: the kept meetings are the schedule; count them",
 ];
 const DP_CODE = [
-  "order the meetings by start time",
-  "work backward, from the last meeting to the first:",
-  "    best(i) = the better of:  skip meeting i  (worth best(i+1))",
-  "              or take it  (worth 1 + best of the next meeting that fits)",
-  "the optimal count is best(0)",
-  "replay the take/skip choices forward from the top to recover a schedule",
+  "Sort by finish time and give the empty prefix a count of zero.",
+  "For each prefix, consider its last meeting.",
+  "Find the largest compatible earlier prefix by binary search.",
+  "Compare skipping the meeting with adding one to that earlier count.",
+  "Read the optimum from the final column.",
+  "Walk backward through the choices to recover a schedule."
 ];
 function codeFor(st, selSet, elim){
   if(st.mode==="dp"){
@@ -294,7 +298,7 @@ function render(){
     for(let i=0;i<=g.length;i++){
       const val = st.filled[i];
       const isCur = st.iFill===i;
-      const isSkipSrc = st.iFill!=null && i===st.iFill+1 && !st.reconstruct;
+      const isSkipSrc = st.iFill!=null && i===st.iFill-1 && !st.reconstruct;
       const isTakeSrc = st.iFill!=null && i===st.nx && !st.reconstruct;
       let bg=C.idle, bd=C.line, tc=C.code;
       if(isCur){ bg=C.amber; bd=C.amber; tc=C.onDark; }
@@ -303,11 +307,11 @@ function render(){
       cells.push(h("div",{style:{display:"flex",flexDirection:"column",alignItems:"center",gap:"3px"}},[
         h("div",{class:"mono",style:{width:"46px",height:"40px",display:"flex",alignItems:"center",justifyContent:"center",
           borderRadius:"6px",border:"1px solid "+bd,background:bg,color:tc,fontSize:"15px",fontWeight:600}}, val===null?"":String(val)),
-        h("div",{class:"mono",style:{fontSize:"11px",color:C.mute}}, i===g.length?"end":g[i].label),
+        h("div",{class:"mono",style:{fontSize:"11px",color:C.mute}}, i===0?"empty":g[i-1].label),
       ]));
     }
     dpArea = h("div",{class:"panel",style:{padding:"12px",marginBottom:"12px",minHeight:"92px"}},[
-      h("div",{class:"lbl",style:{marginBottom:"8px"}},"best(i) table, sorted by start time"),
+      h("div",{class:"lbl",style:{marginBottom:"8px"}},"Best count after each meeting in finish order"),
       h("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"}},cells),
     ]);
   } else {
@@ -362,7 +366,7 @@ function render(){
     h("p",{style:{margin:"0 0 8px"}},[h("span",{style:{color:C.ink,fontWeight:600}},"The lesson: "),"greedy only works with the right rule. This tool checks every rule against the DP's true optimum, so you can see exactly which rules get trapped and on which meetings."]),
     h("p",{style:{margin:"0 0 8px"}},[h("span",{style:{color:C.green,fontWeight:600}},"Always optimal: "),"In an optimal schedule, replace the first meeting with the earliest-finishing one. It leaves at least as much time for every later meeting. Repeating this exchange proves the earliest-finish rule. Reversing time gives the latest-start rule."]),
     h("p",{style:{margin:"0 0 8px"}},[h("span",{style:{color:C.coral,fontWeight:600}},"Can fail: "),"Shortest first, Earliest start, and Latest finish each have counterexamples - the presets above trap every one of them."]),
-    h("p",{style:{margin:0}},[h("span",{style:{color:C.ink,fontWeight:600}},"Why the DP is efficient: "),"After sorting by start time, each subproblem is determined by the first meeting still under consideration. There are n possible starting meetings plus the empty schedule, for n+1 subproblems. Computing all the best(i) values takes O(n²) time here. This take-or-skip approach follows the summer 2026 Stanford CS 161 handout “Two DP Approaches to Meeting Scheduling.”"]),
+    h("p",{style:{margin:0}},[h("span",{style:{color:C.ink,fontWeight:600}},"Why the DP is efficient: "),"The table has one column for each prefix in finish order. A binary search finds the last finish time at or before the next start. Sorting and all lookups cost O(n log n), with O(n) working space before animation frames."]),
   ]);
 
   const wrap=h("div",{class:"wrap"},[header,setBar,ruleBar,timeline,dpArea,message,controls,codePanel,foot]);

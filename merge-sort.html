@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Merge Sort · CS161</title>
+<title>Merge Sort</title>
 <style>
   :root{
     --boxFill:#16233F; --boxStroke:#5B8DEF; --boxTxt:#CFE0FF;
@@ -33,6 +33,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root"></div>
 
 <script>
@@ -128,62 +129,24 @@ function cell(v, bg, txt, consumed, w) {
 }
 
 /* ------------------------------------------------------------- recursion-tree diagram (static) */
-const TREE_SVG = `<svg viewBox="0 0 680 340" role="img"
-     aria-label="Merge sort recursion tree for n=8. Each level's merge work totals 8, and there are 3 merge levels above the base case.">
-  <g>
-    <rect x="40" y="40" width="480" height="40" rx="6" fill="var(--boxFill)" stroke="var(--boxStroke)" stroke-width="1"/>
-    <text x="280" y="60" text-anchor="middle" dominant-baseline="central" fill="var(--boxTxt)" font-size="15" font-weight="600">n = 8</text>
-    <text x="545" y="60" dominant-baseline="central" fill="var(--mute)" font-size="13" class="mono">level cost = 8</text>
-  </g>
-  <g>
-    <rect x="40" y="104" width="232" height="40" rx="6" fill="var(--boxFill)" stroke="var(--boxStroke)" stroke-width="1"/>
-    <rect x="288" y="104" width="232" height="40" rx="6" fill="var(--boxFill)" stroke="var(--boxStroke)" stroke-width="1"/>
-    <text x="156" y="124" text-anchor="middle" dominant-baseline="central" fill="var(--boxTxt)" font-size="15" font-weight="600">4</text>
-    <text x="404" y="124" text-anchor="middle" dominant-baseline="central" fill="var(--boxTxt)" font-size="15" font-weight="600">4</text>
-    <text x="545" y="124" dominant-baseline="central" fill="var(--mute)" font-size="13" class="mono">4 + 4 = 8</text>
-  </g>
-  <g>
-    <rect x="40"  y="168" width="108" height="40" rx="6" fill="var(--boxFill)" stroke="var(--boxStroke)" stroke-width="1"/>
-    <rect x="164" y="168" width="108" height="40" rx="6" fill="var(--boxFill)" stroke="var(--boxStroke)" stroke-width="1"/>
-    <rect x="288" y="168" width="108" height="40" rx="6" fill="var(--boxFill)" stroke="var(--boxStroke)" stroke-width="1"/>
-    <rect x="412" y="168" width="108" height="40" rx="6" fill="var(--boxFill)" stroke="var(--boxStroke)" stroke-width="1"/>
-    <text x="94"  y="188" text-anchor="middle" dominant-baseline="central" fill="var(--boxTxt)" font-size="15" font-weight="600">2</text>
-    <text x="218" y="188" text-anchor="middle" dominant-baseline="central" fill="var(--boxTxt)" font-size="15" font-weight="600">2</text>
-    <text x="342" y="188" text-anchor="middle" dominant-baseline="central" fill="var(--boxTxt)" font-size="15" font-weight="600">2</text>
-    <text x="466" y="188" text-anchor="middle" dominant-baseline="central" fill="var(--boxTxt)" font-size="15" font-weight="600">2</text>
-    <text x="545" y="188" dominant-baseline="central" fill="var(--mute)" font-size="13" class="mono">2 × 4 = 8</text>
-  </g>
-  <g>
-    <rect x="40"  y="232" width="46" height="40" rx="6" fill="var(--leafFill)" stroke="var(--leafStroke)" stroke-width="1"/>
-    <rect x="102" y="232" width="46" height="40" rx="6" fill="var(--leafFill)" stroke="var(--leafStroke)" stroke-width="1"/>
-    <rect x="164" y="232" width="46" height="40" rx="6" fill="var(--leafFill)" stroke="var(--leafStroke)" stroke-width="1"/>
-    <rect x="226" y="232" width="46" height="40" rx="6" fill="var(--leafFill)" stroke="var(--leafStroke)" stroke-width="1"/>
-    <rect x="288" y="232" width="46" height="40" rx="6" fill="var(--leafFill)" stroke="var(--leafStroke)" stroke-width="1"/>
-    <rect x="350" y="232" width="46" height="40" rx="6" fill="var(--leafFill)" stroke="var(--leafStroke)" stroke-width="1"/>
-    <rect x="412" y="232" width="46" height="40" rx="6" fill="var(--leafFill)" stroke="var(--leafStroke)" stroke-width="1"/>
-    <rect x="474" y="232" width="46" height="40" rx="6" fill="var(--leafFill)" stroke="var(--leafStroke)" stroke-width="1"/>
-    <text x="63"  y="252" text-anchor="middle" dominant-baseline="central" fill="var(--leafTxt)" font-size="13">1</text>
-    <text x="125" y="252" text-anchor="middle" dominant-baseline="central" fill="var(--leafTxt)" font-size="13">1</text>
-    <text x="187" y="252" text-anchor="middle" dominant-baseline="central" fill="var(--leafTxt)" font-size="13">1</text>
-    <text x="249" y="252" text-anchor="middle" dominant-baseline="central" fill="var(--leafTxt)" font-size="13">1</text>
-    <text x="311" y="252" text-anchor="middle" dominant-baseline="central" fill="var(--leafTxt)" font-size="13">1</text>
-    <text x="373" y="252" text-anchor="middle" dominant-baseline="central" fill="var(--leafTxt)" font-size="13">1</text>
-    <text x="435" y="252" text-anchor="middle" dominant-baseline="central" fill="var(--leafTxt)" font-size="13">1</text>
-    <text x="497" y="252" text-anchor="middle" dominant-baseline="central" fill="var(--leafTxt)" font-size="13">1</text>
-    <text x="545" y="252" dominant-baseline="central" fill="var(--mute)" font-size="13" class="mono">base case, no merge</text>
-  </g>
-  <text x="40" y="308" fill="var(--ink)" font-size="15" class="mono">Total merge work = 8 per level × 3 merge levels = 24 = n log₂ n</text>
-</svg>`;
-
-const TREE_CAPTION = `Every level of the tree does the same total merge work: about <b>c·n</b> operations, because merging the subarrays at that level touches all n elements once. The tree has <b>log₂ n</b> levels before it bottoms out at single-element subarrays. Multiply the two: <b>c·n × log₂ n = Θ(n log n)</b>.`;
-
 function diagramPanel() {
-  const head = h("div", { class: "dhead" }, "Why merge sort is n log n");
-  const sw = h("div", { class: "svgwrap" });
-  sw.innerHTML = TREE_SVG;
-  const cap = h("p", { class: "caption" });
-  cap.innerHTML = TREE_CAPTION;
-  return h("div", { class: "panel", style: { padding: "16px", marginTop: "24px" } }, [head, sw, cap]);
+  const levels=[];
+  function split(lo, hi, depth) {
+    if (!levels[depth]) levels[depth]=[];
+    levels[depth].push([lo,hi]);
+    if (hi-lo<=1) return;
+    const mid=lo+Math.ceil((hi-lo)/2);
+    split(lo,mid,depth+1);
+    split(mid,hi,depth+1);
+  }
+  split(0,N,0);
+  const rows=levels.map((ranges,depth)=>h("div",{style:{display:"flex",gap:"4px",margin:"7px 0"}},ranges.map(([lo,hi])=>
+    h("div",{class:"mono",style:{flex:String(hi-lo),textAlign:"center",padding:"8px 0",border:"1px solid #40516c",borderRadius:"4px"}},
+      hi-lo===1 ? String(lo) : lo+"–"+(hi-1)))));
+  return h("div",{class:"panel",style:{padding:"16px",marginTop:"24px"}},[
+    h("div",{class:"dhead"},"How the input splits"),...rows,
+    h("p",{class:"caption"},"Each box shows input indices. Reading upward, every pair of sibling ranges merges into its parent. Eight items pass through three merge levels. In general the height is ⌈log₂ n⌉ for n ≥ 1, giving Θ(n log n) total work for n ≥ 2.")
+  ]);
 }
 
 /* ------------------------------------------------------------- state + render */
@@ -305,7 +268,7 @@ function render() {
 
   const header = h("div", { style: { marginBottom: "20px" } }, [
     h("h1", {}, "Merge Sort"),
-    h("p", { class: "sub" }, "Step through the merges to watch the L and R helper arrays fill and drain with the i / j / k pointers, then see the recursion tree that explains the n log n running time. This page animates the common two-helper-array merge; the summer 2026 Stanford CS 161 Combined Reference Sheet merges into one scratch array and copies back. Both versions take Θ(n log n) time."),
+    h("p", { class: "sub" }, "Step through the merges to watch the L and R helper arrays fill and drain with the i / j / k pointers, then see the recursion tree that explains the n log n running time. Each merge chooses the smaller front item from two buffers. On a tie it takes the left item first, preserving the order of equal keys."),
   ]);
 
   const wrap = h("div", { class: "wrap" }, [header, arrayPanel, auxPanel, message, controls, codePanel, stats, diagramPanel()]);

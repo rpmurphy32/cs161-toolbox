@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quickselect · CS161</title>
+<title>Quickselect</title>
 <style>
   :root{
     --bg:#0B1120; --panel:#151E31; --ink:#E6EDF7; --mute:#8194B0; --line:#2A3752;
@@ -40,6 +40,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root" class="wrap"></div>
 <script>
 "use strict";
@@ -57,6 +58,7 @@ const newArray = () => Array.from({ length: N }, () => Math.floor(Math.random() 
 
 /* ---- step generator: quickselect (Lomuto partition, recurse one side) ---- */
 function genSteps(a, k) {
+  if (!Number.isInteger(k) || k < 1 || k > a.length) throw new RangeError("Choose a rank between 1 and the array length.");
   const s = [], arr = a.slice();
   const t = k - 1;                    // 0-based target index
   let comps = 0, swaps = 0, result = null;
@@ -237,7 +239,7 @@ function render() {
 
   const view = h("div", {}, [
     h("h1", {}, "Quickselect"),
-    h("p", { class: "sub" }, "Find the k-th smallest value in expected O(n) time, without fully sorting the array. This version uses a random pivot and Lomuto partitioning. The summer 2026 Stanford CS 161 Combined Reference Sheet uses a two-pointer partition instead."),
+    h("p", { class: "sub" }, "Find the value at rank k using a uniformly random pivot. On distinct keys the expected work is linear. Here all keys equal to the pivot stay on one side, so many duplicates can make the search quadratic."),
     h("p", { class: "legend" }, "coral = pivot · amber = comparing · blue = “< pivot” zone · outlined = target index k−1 · green = the answer"),
 
     h("div", { class: "panel", style: { padding: "12px", marginTop: "16px" } }, [
@@ -248,7 +250,7 @@ function render() {
     h("div", { class: "panel", style: { padding: "10px 12px", marginTop: "12px" } }, [
       h("div", { class: "sub", style: { marginBottom: "2px" } }, "How it works"),
       h("div", { style: { fontSize: "13px", color: C.mute } },
-        "Partition like quicksort, but recurse into only the side that contains target index k−1 (the zero-based position of the k-th element in sorted order). Expected O(n), worst case O(n²)."),
+        "Partition like quicksort, but recurse into only the side that contains target index k−1 (the zero-based position of the k-th element in sorted order). Expected O(n) on distinct keys. Worst case O(n²)."),
     ]),
 
     h("div", { class: "mono", style: { fontSize: "14px", color: C.mute, minHeight: "44px", marginTop: "12px" } }, st.msg),

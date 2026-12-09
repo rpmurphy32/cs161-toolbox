@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quicksort: Sedgewick Partition · Algorithms and Data Structures Toolbox</title>
+<title>Quicksort: Sedgewick Partition</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;background:#0B1120}
@@ -26,6 +26,7 @@
 </style>
 </head>
 <body>
+<aside aria-label="Project information" style="max-width:1040px;margin:0 auto;padding:12px 18px;color:#b5c4d8;font:14px/1.5 system-ui">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</aside>
 <div id="root" class="page"></div>
 <script>
 "use strict";
@@ -45,11 +46,6 @@ function genSteps(a) {
   let comps = 0, swaps = 0, maxDepth = 0;
   const snap = o => s.push({ arr: arr.slice(), sorted: new Set(sorted), comps, swaps, maxDepth, ...o });
 
-  const iMsg = (i, v) =>
-    `i scan: ++i → ${i}. A[${i}]=${arr[i]} ${arr[i] < v ? "< " + v + " → keep moving" : arr[i] === v ? "= " + v + " → STOP (strict <)" : "≥ " + v + " → STOP"}`;
-  const jMsg = (j, v) =>
-    `j scan: --j → ${j}. A[${j}]=${arr[j]} ${arr[j] > v ? "> " + v + " → keep moving" : arr[j] === v ? "= " + v + " → STOP (strict >)" : "≤ " + v + " → STOP"}`;
-
   function qs(lo, hi, depth) {
     maxDepth = Math.max(maxDepth, depth);
     if (hi - lo <= 1) {
@@ -60,36 +56,36 @@ function genSteps(a) {
     snap({ lo, hi, hl: p, k: "pick", msg: `quicksort([${lo}..${hi}), depth ${depth}): random pivot index = ${p}, value ${arr[p]}` });
     if (p !== lo) { [arr[lo], arr[p]] = [arr[p], arr[lo]]; swaps++; }
     const v = arr[lo];
-    snap({ lo, hi, piv: lo, k: "park", msg: `Park pivot: swap A[${lo}] ↔ A[${p}]. v = ${v}. i = ${lo}, j = ${hi}` });
-    let i = lo, j = hi;
-    while (true) {
-      i++; comps++;
-      snap({ lo, hi, piv: lo, i, j: j < hi ? j : undefined, cmpI: true, k: "iscan", msg: iMsg(i, v) });
-      while (arr[i] < v) {
-        if (i + 1 >= hi) { snap({ lo, hi, piv: lo, i, j: j < hi ? j : undefined, k: "iscan", msg: `Guard: i+1 = ${i + 1} ≥ hi. Break so i cannot run off the end` }); break; }
-        i++; comps++;
-        snap({ lo, hi, piv: lo, i, j: j < hi ? j : undefined, cmpI: true, k: "iscan", msg: iMsg(i, v) });
+    snap({ lo, hi, piv: lo, k: "park", msg: `Park pivot: swap A[${lo}] ↔ A[${p}]. v = ${v}. scan positions start at ${lo+1} and ${hi-1}` });
+    let i = lo + 1, j = hi - 1;
+    while (i <= j) {
+      while (i <= j) {
+        comps++;
+        snap({lo, hi, piv:lo, i, j, k:"iscan", cmpI:true, msg:`Compare the left value ${arr[i]} with ${v}.`});
+        if (arr[i] >= v) break;
+        i++;
       }
-      j--; comps++;
-      snap({ lo, hi, piv: lo, i, j, cmpJ: true, k: "jscan", msg: jMsg(j, v) });
-      while (arr[j] > v) {
-        j--; comps++;
-        snap({ lo, hi, piv: lo, i, j, cmpJ: true, k: "jscan", msg: jMsg(j, v) });
+      while (i <= j) {
+        comps++;
+        snap({lo, hi, piv:lo, i, j, k:"jscan", cmpJ:true, msg:`Compare the right value ${arr[j]} with ${v}.`});
+        if (arr[j] <= v) break;
+        j--;
       }
-      if (i >= j) {
-        snap({ lo, hi, piv: lo, i, j, k: "cross", msg: `i (${i}) ≥ j (${j}): pointers crossed` });
-        [arr[lo], arr[j]] = [arr[j], arr[lo]];
-        swaps++;
-        sorted.add(j);
-        snap({ lo, hi, i, j, k: "place", msg: `Swap A[${lo}] ↔ A[${j}]: pivot ${v} lands at index ${j}, its FINAL position. Return ${j}` });
-        qs(lo, j, depth + 1);
-        qs(j + 1, hi, depth + 1);
-        return;
-      }
+      if (i >= j) break;
       [arr[i], arr[j]] = [arr[j], arr[i]];
       swaps++;
-      snap({ lo, hi, piv: lo, i, j, k: "swap", msg: `Both stopped, not crossed: swap A[${i}]=${arr[j]} ↔ A[${j}]=${arr[i]} (misplaced pair)` });
+      snap({lo, hi, piv:lo, i, j, k:"swap", msg:"Exchange the stopped pair. Continue one position inward on each side."});
+      i++;
+      j--;
     }
+    if (lo !== j) {
+      [arr[lo], arr[j]] = [arr[j], arr[lo]];
+      swaps++;
+    }
+    sorted.add(j);
+    snap({lo, hi, j, k:"place", msg:`The pivot ${v} belongs at index ${j}. Sort the two remaining ranges.`});
+    qs(lo, j, depth + 1);
+    qs(j + 1, hi, depth + 1);
   }
   qs(0, arr.length, 1);
   snap({ sorted: new Set(arr.map((_, x) => x)), done: true, k: "done", msg: "Sorted" });
@@ -97,8 +93,7 @@ function genSteps(a) {
 }
 
 /* ------------------------------------------------------------- pseudocode */
-/* Original plain-English paraphrase of the two-pointer scheme (not the
-   reference-sheet text). */
+
 const CODE = [
   "pick a random element; park it at the front - call it the pivot v",
   "repeat:",
@@ -198,7 +193,7 @@ function render(){
     h("div", { style: { fontSize: "13px", color: C.mute, marginBottom: "3px" } },
       "Scan rules (strict comparisons, both pointers stop on equal values)"),
     h("div", { class: "mono", style: { fontSize: "13.5px", color: C.code } },
-      "i: move right while A[++i] < v · j: move left while A[--j] > v · crossed? pivot → j : swap A[i], A[j]"),
+      "Skip values below the pivot on the left and above it on the right. Exchange a stopped pair and advance both scans. At the crossing, place the pivot at j."),
   ]);
 
   const message = h("div", { style: { fontSize: "14px", color: C.mute, minHeight: "44px", marginBottom: "12px" } }, st.msg);
@@ -257,7 +252,7 @@ function render(){
 
   const header = h("div", {}, [
     h("h1", {}, "Quicksort: Sedgewick partition"),
-    h("p", { class: "sub" }, "This two-pointer partition follows the summer 2026 Stanford CS 161 Combined Reference Sheet. A random pivot is parked at lo, both ends scan inward with strict comparisons, and the pivot drops into place where the pointers cross. Try “All equal” to see why strict scans keep duplicate-heavy inputs balanced."),
+    h("p", { class: "sub" }, "Choose a pivot uniformly from the active range. Scan inward from both ends. Equal keys stop either scan, and each exchange advances both pointers. Try the all-equal preset to see the resulting split."),
   ]);
 
   const arrayCard = h("div", { class: "panel", style: { padding: "16px", marginBottom: "16px" } }, [legend, cells, ptrs, rules, message, codeCard, controls, stats]);

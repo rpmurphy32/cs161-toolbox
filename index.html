@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Algorithms and Data Structures Toolbox: Interactive Algorithm Visualizers</title>
+<title>Algorithms and Data Structures Toolbox</title>
 <style>
   :root{
     --bg:#0B1120; --panel:#151E31; --ink:#E6EDF7; --mute:#8194B0;
@@ -95,6 +95,7 @@
         <p class="byline">by Ryan Murphy</p>
       </div>
       <p class="intro lede">I built these interactive visualizers as a personal project while taking CS 161, Design and Analysis of Algorithms, at Stanford. As a visual learner, I find it helpful to step through the pseudocode and see how the data structures change as an algorithm runs. I hope these tools are useful to you too.</p>
+      <p class="intro" style="font-size:0.94rem;line-height:1.5;color:#aabbd3">An independent educational project by Ryan Murphy. Not affiliated with or endorsed by Stanford University or its course staff.</p>
     </header>
 
     <main>
@@ -145,9 +146,9 @@
             <span class="open">Open the visualizer →</span>
           </a>
           <a class="tool" href="quickselect.html">
-            <span class="tag mono">Quickselect · O(n) expected</span>
+            <span class="tag mono">Quickselect · Rank selection</span>
             <h3>Quickselect</h3>
-            <p>Find the k-th smallest value by partitioning like quicksort but recursing into only the side that holds the target, in expected O(n) time.</p>
+            <p>Find the k-th smallest value by partitioning like quicksort but recursing into only the side that holds the target. Try repeated keys to see how the partition behaves.</p>
             <span class="open">Open the visualizer →</span>
           </a>
         </div>
@@ -176,7 +177,7 @@
             <span class="open">Open the visualizer →</span>
           </a>
           <a class="tool" href="splay.html">
-            <span class="tag mono">Balanced BST · Amortized</span>
+            <span class="tag mono">Splay tree · Amortized</span>
             <h3>Splay Tree</h3>
             <p>Search, insert, and delete one rotation at a time: every zig / zig-zig / zig-zag case, plus the split-and-join used for deletion.</p>
             <span class="open">Open the visualizer →</span>
@@ -195,9 +196,9 @@
             <span class="open">Open the visualizer →</span>
           </a>
           <a class="tool" href="dijkstra.html">
-            <span class="tag mono">Shortest paths · Heap</span>
+            <span class="tag mono">Shortest paths · Nonnegative costs</span>
             <h3>Dijkstra's</h3>
-            <p>Pop the closest unvisited node and relax its out-edges, with a live dist/pred table and shortest-path tree, plus a BFS toggle that runs the same graph unweighted.</p>
+            <p>Choose the closest unvisited node and relax its out-edges, with a live dist/pred table and shortest-path tree, plus a BFS toggle that runs the same graph unweighted.</p>
             <span class="open">Open the visualizer →</span>
           </a>
           <a class="tool" href="bellman-ford.html">
@@ -209,7 +210,7 @@
           <a class="tool" href="prims.html">
             <span class="tag mono">MST · Greedy</span>
             <h3>Prim's Algorithm</h3>
-            <p>Grow a minimum spanning tree one edge at a time. Watch which edges cross the cut and which entries in the heap become stale. Includes six generated challenge graphs.</p>
+            <p>Grow a minimum spanning tree one edge at a time. Watch which edges cross the cut and which entries in the heap become stale. Try a sparse network, a complete graph, signed costs, or equal weights.</p>
             <span class="open">Open the visualizer →</span>
           </a>
           <a class="tool" href="kruskal-union-find.html">
@@ -221,7 +222,7 @@
           <a class="tool" href="tarjan.html">
             <span class="tag mono">Graphs · SCC</span>
             <h3>Tarjan's Algorithm</h3>
-            <p>Watch Tarjan's DFS assign number and low to each node and carve the graph into strongly connected components, with a toggle that removes the scc_root guard to expose the bug it prevents.</p>
+            <p>Follow the active stack through a directed graph. Predict when a component closes, then compare its members with a second SCC algorithm.</p>
             <span class="open">Open the visualizer →</span>
           </a>
           <a class="tool" href="interval-scheduling.html">
@@ -237,162 +238,40 @@
         <h2 class="ghead">Reference Table <span class="rule"></span></h2>
         <div class="tablewrap">
           <table class="cheat">
-            <thead>
-              <tr><th>Algorithm</th><th>What it's for</th><th>Running time</th><th>Common mistake</th></tr>
-            </thead>
+            <thead><tr><th>Algorithm</th><th>What to watch</th><th>Algorithmic cost</th><th>When it applies</th></tr></thead>
             <tbody>
-              <tr><td class="group" colspan="4">Sorting and Selection</td></tr>
-              <tr>
-                <td class="alg">Selection sort</td>
-                <td>Each pass scans the unsorted suffix for its minimum and swaps it to the front.</td>
-                <td class="rt">O(n&sup2;) always</td>
-                <td>Even on sorted input, selection sort makes n(n &minus; 1)/2 comparisons. It needs at most one swap per pass.</td>
-              </tr>
-              <tr>
-                <td class="alg">Insertion sort</td>
-                <td>Grow a sorted prefix one key at a time, shifting larger elements right.</td>
-                <td class="rt">O(n) best<br>O(n&sup2;) avg &amp; worst</td>
-                <td>Running time &asymp; n + #inversions, so nearly-sorted input is O(n) - the case where it beats merge sort.</td>
-              </tr>
-              <tr>
-                <td class="alg">Merge sort</td>
-                <td>Divide and conquer: sort each half, then merge the two sorted halves.</td>
-                <td class="rt">O(n log n) always<br>+ O(n) space</td>
-                <td>Count the scratch array when analyzing space. This implementation uses O(n) auxiliary space.</td>
-              </tr>
-              <tr>
-                <td class="alg">Quicksort</td>
-                <td>Partition around a random pivot so smaller items land left and larger land right, then recurse on both sides.</td>
-                <td class="rt">O(n log n) expected<br>O(n&sup2;) worst</td>
-                <td>The expected bound averages over random pivot choices for a fixed input. A sequence of poor pivots can still take quadratic time.</td>
-              </tr>
-              <tr>
-                <td class="alg">Quickselect</td>
-                <td>Find the rank-k element: partition like quicksort, but recurse only into the side containing rank k.</td>
-                <td class="rt">O(n) expected<br>O(n&sup2;) worst</td>
-                <td>One-sided recursion is exactly why it's expected linear instead of n log n.</td>
-              </tr>
-              <tr>
-                <td class="alg">Binary heap</td>
-                <td>Complete binary tree where every node &ge; its children (max-heap); backs priority queues.</td>
-                <td class="rt">insert/delete O(log n)<br>find-max O(1)</td>
-                <td>Array encoding: children of x at 2x+1, 2x+2; parent at &lfloor;(x&minus;1)/2&rfloor;. Restore with swim (up) / sink (down).</td>
-              </tr>
-              <tr>
-                <td class="alg">Heapsort</td>
-                <td>Heapify the array, then repeatedly delete the max into the freed tail slot.</td>
-                <td class="rt">O(n log n)<br>heapify O(n)</td>
-                <td>Bottom-up heapify is O(n), not O(n log n) - the deep levels have almost no nodes below them. In place.</td>
-              </tr>
-              <tr>
-                <td class="alg">Comparison-sort lower bound</td>
-                <td>Theorem: no comparison-based sort beats n log n in the worst case (decision-tree argument).</td>
-                <td class="rt">&Omega;(n log n)</td>
-                <td>It says SOME input is slow, not every input - best-case sequences can still be fast. Also rules out too-fast comparison-based data structures.</td>
-              </tr>
-              <tr><td class="group" colspan="4">Search Structures</td></tr>
-              <tr>
-                <td class="alg">BST (plain)</td>
-                <td>Search / insert / delete by walking left or right on the ordering property.</td>
-                <td class="rt">O(log n) avg<br>O(n) worst</td>
-                <td>Random insertion order gives O(log n) height, but sorted insertions build a linked list. Two-children delete: swap with the in-order successor.</td>
-              </tr>
-              <tr>
-                <td class="alg">AVL tree</td>
-                <td>BST where every node's subtree heights differ by at most 1, fixed by rotations on insert.</td>
-                <td class="rt">O(log n) worst</td>
-                <td>After insertion, rebalancing the lowest unbalanced ancestor takes one single or one double rotation.</td>
-              </tr>
-              <tr>
-                <td class="alg">2-3 tree</td>
-                <td>Perfectly balanced tree of 2-nodes and 3-nodes; inserts fatten a leaf and split 4-nodes upward.</td>
-                <td class="rt">O(log n) worst</td>
-                <td>All leaves at the same depth - the tree grows at the root, not the leaves. A red-black tree is a binary encoding of a 2-3 tree.</td>
-              </tr>
-              <tr>
-                <td class="alg">Splay tree</td>
-                <td>Self-adjusting BST: every access splays the node to the root via zig / zig-zig / zig-zag.</td>
-                <td class="rt">O(log n) amortized<br>O(n) single op</td>
-                <td>The bound is amortized - one operation can cost &Theta;(n). Splay on every access, including unsuccessful searches; skipping those breaks the bound.</td>
-              </tr>
-              <tr>
-                <td class="alg">Hash table (chaining)</td>
-                <td>hash(key) picks a bucket; each bucket is a linked list of its items.</td>
-                <td class="rt">O(1) expected<br>O(n) worst</td>
-                <td>Two adversary models: operations chosen before a random hash fn &rArr; expected O(1); an adversary who knows the hash fn can force one bucket &rArr; O(n) per op. Totals = #ops &times; per-op cost.</td>
-              </tr>
-              <tr>
-                <td class="alg">Dynamic array</td>
-                <td>Push (append at the end) into spare capacity; when full, allocate double and copy everything over.</td>
-                <td class="rt">O(1) amortized push<br>O(n) single push</td>
-                <td>Doubling capacity makes n appends O(n) in total. Growing by one slot at a time makes the same sequence &Theta;(n&sup2;).</td>
-              </tr>
-              <tr><td class="group" colspan="4">Graph Algorithms</td></tr>
-              <tr>
-                <td class="alg">visit</td>
-                <td>Reach everything reachable from one start node; the recursive core of DFS. Records preorder (on entry) and postorder (on finish).</td>
-                <td class="rt">O(n + m)</td>
-                <td>Without the visited check it loops forever on cycles / blows up on diamonds.</td>
-              </tr>
-              <tr>
-                <td class="alg">BFS</td>
-                <td>Shortest paths when every edge counts as 1 (unweighted). Explores layer by layer.</td>
-                <td class="rt">O(n + m)</td>
-                <td>It's Dijkstra with all weights 1: FIFO queue replaces the min-heap. A node's dist is final the moment it's enqueued.</td>
-              </tr>
-              <tr>
-                <td class="alg">DFS (all nodes)</td>
-                <td>Full traversal: call visit from every still-unvisited node. Pre/postorder power cycle detection and topological sort.</td>
-                <td class="rt">O(n + m)</td>
-                <td>Reverse postorder of a DAG is a valid topological order.</td>
-              </tr>
-              <tr>
-                <td class="alg">Topological sort</td>
-                <td>Order a DAG so every edge points earlier &rarr; later (ready-list method: repeatedly take a node with no remaining in-edges).</td>
-                <td class="rt">O(n + m)</td>
-                <td>Only exists for DAGs - if the ready list empties early, the leftover nodes contain a cycle.</td>
-              </tr>
-              <tr>
-                <td class="alg">Dijkstra</td>
-                <td>Single-source shortest paths with non-negative weights. Pop the smallest-dist unvisited node (finalizing it), relax its out-edges.</td>
-                <td class="rt">O((n + m) log n)<br>with a min-heap</td>
-                <td>With a negative edge, a shorter path can turn up after a vertex has already been finalized.</td>
-              </tr>
-              <tr>
-                <td class="alg">Bellman-Ford</td>
-                <td>Single-source shortest paths, negative edges allowed. Relax every edge, pass after pass, until nothing changes.</td>
-                <td class="rt">O(n &middot; m) worst<br>O(n + m) best (early stop)</td>
-                <td>Stops early once a pass changes nothing; a good edge order can converge in very few passes, the worst order needs ~n. Needs no negative cycles - if pass n still changes something, the graph has one.</td>
-              </tr>
-              <tr>
-                <td class="alg">Prim</td>
-                <td>Minimum spanning tree: grow one tree from any start node, always adding the lightest edge leaving the reached set.</td>
-                <td class="rt">O(m log n)</td>
-                <td>The heap holds stale edges (both endpoints already reached) - that's what <span class="mono">continue</span> throws away.</td>
-              </tr>
-              <tr>
-                <td class="alg">Kruskal</td>
-                <td>Minimum spanning tree: scan all edges lightest-first, add an edge iff its endpoints are in different components (union-find).</td>
-                <td class="rt">O(m log n)</td>
-                <td>Sorting dominates; union-find ops are amortized far below O(log n) each. Skipped edge = its endpoints already connected.</td>
-              </tr>
-              <tr>
-                <td class="alg">Tarjan</td>
-                <td>Strongly connected components of a directed graph in one DFS pass, using number/low and a stack.</td>
-                <td class="rt">O(n + m)</td>
-                <td>When a vertex finishes with low equal to its discovery number, pop through that vertex. All vertices popped in that step form one strongly connected component.</td>
-              </tr>
+              <tr><td class="alg">Selection sort</td><td>Compare every remaining item with the current minimum.</td><td class="rt">Θ(n²) comparisons</td><td>Each pass fixes one position, including on sorted input.</td></tr>
+              <tr><td class="alg">Insertion sort</td><td>Count how many larger predecessors each key crosses.</td><td class="rt">Θ(n + I), with I inversions</td><td>A uniform random permutation of distinct keys has quadratic expected work. Sorted input is linear.</td></tr>
+              <tr><td class="alg">Merge sort</td><td>Watch the two read positions advance within each merge.</td><td class="rt">Θ(n log n) time, O(n) extra space</td><td>Taking from the left on a tie preserves the original order of equal keys.</td></tr>
+              <tr><td class="alg">Quicksort, last pivot</td><td>Count the keys strictly smaller than the last value.</td><td class="rt">Θ(n²) worst</td><td>A sorted array of distinct keys and an all-equal array both produce one-sided partitions.</td></tr>
+              <tr><td class="alg">Quicksort, random pivot</td><td>Follow two scans until the pivot can be placed.</td><td class="rt">O(n log n) expected for distinct keys, O(n²) worst</td><td>Equal keys stop both scans. A random pivot can still be an extreme value.</td></tr>
+              <tr><td class="alg">Quickselect</td><td>Discard the partition that cannot contain the requested rank.</td><td class="rt">O(n) expected for distinct keys, O(n²) worst</td><td>In this two-way partition, all-equal input can take quadratic work for the largest rank.</td></tr>
+              <tr><td class="alg">Binary heap and heapsort</td><td>A parent bounds its children. The last occupied slot marks the end of the heap.</td><td class="rt">O(n) build, O(n log n) sort</td><td>Removing one maximum costs O(log n). The maximum itself is available in O(1).</td></tr>
+              <tr><td class="alg">Comparison sorting</td><td>Distinct permutations must lead to distinguishable comparison outcomes.</td><td class="rt">Ω(n log n) worst case</td><td>This lower bound applies to comparison-only sorting.</td></tr>
+              <tr><td class="alg">Binary search tree</td><td>Follow one search path in a tree of height h.</td><td class="rt">O(h) per operation</td><td>Sorted insertions can give h = n − 1. A random insertion order for distinct keys gives expected O(log n) height.</td></tr>
+              <tr><td class="alg">AVL tree</td><td>Inspect the first ancestor whose child heights differ by two after an insertion.</td><td class="rt">O(log n) worst per dictionary operation</td><td>After an insertion, one single or double rotation can restore the height at that ancestor.</td></tr>
+              <tr><td class="alg">2–3 tree</td><td>Follow a promoted middle key toward the root.</td><td class="rt">O(log n) search and insertion</td><td>A split at the root increases every leaf depth by one.</td></tr>
+              <tr><td class="alg">Splay tree</td><td>Follow the accessed or last visited node as it rotates upward.</td><td class="rt">O(log n) amortized, O(n) for one operation</td><td>An individual search can traverse the entire height.</td></tr>
+              <tr><td class="alg">Chained hash table</td><td>Keys sharing a bucket must be distinguished inside that bucket.</td><td class="rt">O(1) expected lookup at bounded load, O(n) worst</td><td>The expectation requires suitable hashing assumptions.</td></tr>
+              <tr><td class="alg">Growing array</td><td>Count all copies made when full capacity doubles.</td><td class="rt">O(1) amortized append, O(n) worst append</td><td>A resizing append copies the entire occupied array.</td></tr>
+              <tr><td class="alg">DFS and topological order</td><td>Mark entries and exits, or repeatedly remove a zero-indegree vertex.</td><td class="rt">O(V + E) with adjacency lists and an unsorted ready queue</td><td>A directed cycle prevents a full topological ordering. This animation orders available vertices for deterministic playback.</td></tr>
+              <tr><td class="alg">Breadth-first search</td><td>First discovery gives the fewest edges from the source.</td><td class="rt">O(V + E) with a FIFO queue</td><td>An unreachable vertex keeps its infinite distance.</td></tr>
+              <tr><td class="alg">Dijkstra</td><td>Choose the closest unsettled vertex with a finite label.</td><td class="rt">O(V² + E) by scan, O((V + E) log V) with a binary heap</td><td>Nonnegative weights are required. The demo selects by scanning.</td></tr>
+              <tr><td class="alg">Bellman–Ford</td><td>An edge can improve a label only if its source has a finite label.</td><td class="rt">O(V + VE) worst, O(V + E) with immediate convergence</td><td>An improvement on pass V detects a negative cycle reachable from the source.</td></tr>
+              <tr><td class="alg">Prim</td><td>Keep the cheapest available edge that reaches a new vertex.</td><td class="rt">O(E log V) with a binary heap on a connected simple graph</td><td>From a single start, the algorithm covers one connected component.</td></tr>
+              <tr><td class="alg">Kruskal</td><td>Join different components in order of increasing edge cost.</td><td class="rt">O(V + E log E) with efficient union–find</td><td>Disconnected inputs yield a minimum spanning forest. Equal weights can permit several answers.</td></tr>
+              <tr><td class="alg">Tarjan SCC</td><td>A new child can pass back its low value. An edge to an already active vertex uses its discovery number.</td><td class="rt">O(V + E) with adjacency lists</td><td>Once a component leaves the stack, incoming edges cannot merge it with an unfinished component.</td></tr>
+              <tr><td class="alg">Interval scheduling</td><td>Treat a meeting ending when the next one starts as compatible.</td><td class="rt">O(n log n) by finish-time greedy or the prefix DP here</td><td>For unweighted intervals both earliest finish and its mirror, latest start, maximize the count.</td></tr>
             </tbody>
           </table>
-          <p class="tnote">n = input size (elements, or nodes in a graph); m = number of edges.</p>
+          <p class="tnote">V counts vertices and E counts edges. Bounds describe the algorithms. Recording, sorting for display, and drawing animation frames add work.</p>
         </div>
       </section>
     </main>
 
     <footer>
-      <p class="credit">Course acknowledgment: Matthew Sotoudeh taught Stanford’s CS 161 in summer 2026. Several visualizers follow algorithm variants in the course’s <cite>Combined Reference Sheet</cite>.</p>
+      <p class="credit">Course acknowledgment: Matthew Sotoudeh taught Stanford’s CS 161 in summer 2026. The course and its Combined Reference Sheet informed earlier versions of this study project.</p>
       <p class="credit">Developed with assistance from AI coding tools.</p>
-      <p class="disclaimer">An independent student project. Not affiliated with, endorsed by, or officially associated with Stanford University or the CS161 course staff.</p>
     </footer>
   </div>
 </body>
